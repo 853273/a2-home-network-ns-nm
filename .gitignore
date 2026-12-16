@@ -1,0 +1,31 @@
+# Datos privados de la red doméstica (Regla 13: NUNCA subir a GitHub ni compartir)
+a2-data/
+a2/a2-data/
+home-logs.zip
+*.pcap
+*.pcapng
+*.cap
+eve.json
+fast.log
+dnsmasq.leases
+dnsmasq.log
+traffic.csv
+*.log
+*.ndjson
+out-*.txt
+
+# Bases de datos y binarios locales de análisis
+*.duckdb
+*.duckdb.wal
+duckdb.exe
+*.zip
+*.iso
+ventoy-*/
+
+# Archivos temporales y caché
+__pycache__/
+*.pyc
+scratch/
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,223 @@
+// ============================================================================
+// Práctica 2 (Network Management — NM)
+// Consultas ES|QL del Informe y Definiciones de Reglas de Alerta (Partes 7 y 8)
+// Sin datos en bruto ni nombres personales (Regla 13)
+// ============================================================================
+
+// ============================================================================
+// PARTE 7 — INGESTA Y CAPACIDAD DE LA RED DOMÉSTICA EN ELASTIC
+// ============================================================================
+
+// 7.1 Verificación de conteo de documentos en los data streams de la casa
+FROM logs-*-home
+| STATS docs = COUNT(*) BY data_stream.dataset
+| SORT docs DESC
+
+// 7.2 Resumen de capacidad desde el contador de interfaz (home-traffic, Mbit/s)
+FROM home-traffic
+| EVAL mbps = bytes * 8 / 60 / 1000000.0
+| STATS minutes = COUNT(*),
+        avg     = ROUND(AVG(mbps), 2),
+        p95     = ROUND(PERCENTILE(mbps, 95), 2),
+        peak    = ROUND(MAX(mbps), 2)
+
+// 7.3 Resumen de capacidad desglosado por captura
+FROM home-traffic
+| EVAL mbps = bytes * 8 / 60 / 1000000.0
+| STATS minutes = COUNT(*),
+        avg     = ROUND(AVG(mbps), 2),
+        p95     = ROUND(PERCENTILE(mbps, 95), 2),
+        peak    = ROUND(MAX(mbps), 2)
+  BY capture
+
+// 7.4 Los 5 minutos de mayor carga (home-traffic)
+FROM home-traffic
+| EVAL mbps = ROUND(bytes * 8 / 60 / 1000000.0, 2)
+| SORT mbps DESC
+| KEEP @timestamp, capture, mbps
+| LIMIT 5
+
+// 7.5 Volumen total por hora (MB) desde home-traffic (horas UTC)
+FROM home-traffic
+| STATS mb = ROUND(SUM(bytes) / 1000000.0, 1)
+  BY hour = BUCKET(@timestamp, 1 hour)
+| SORT hour
+
+// 7.6 Estimación de capacidad desde Zeek (logs-zeek.connection-home) para comparar
+FROM logs-zeek.connection-home
+| EVAL b = COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)
+| STATS bytes = SUM(b) BY minute = BUCKET(@timestamp, 1 minute)
+| EVAL mbps = bytes * 8 / 60 / 1000000.0
+| STATS minutes = COUNT(*),
+        avg     = ROUND(AVG(mbps), 2),
+        p95     = ROUND(PERCENTILE(mbps, 95), 2),
+        peak    = ROUND(MAX(mbps), 2)
+
+// 7.7 Top 5 minutos según Zeek (demostración del sesgo por timestamp de inicio)
+FROM logs-zeek.connection-home
+| EVAL b = COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)
+| STATS bytes = SUM(b) BY minute = BUCKET(@timestamp, 1 minute)
+| EVAL mbps = ROUND(bytes * 8 / 60 / 1000000.0, 2)
+| SORT mbps DESC
+| LIMIT 5
+
+// 7.8 Separación de descarga vs subida hacia Internet con Zeek (Pregunta 6.3)
+// Filtra tráfico IPv4 originado en la LAN (192.168.1.0/24) con destino externo
+// (excluyendo tráfico interno, multicast y broadcast)
+FROM logs-zeek.connection-home
+| WHERE CIDR_MATCH(source.ip, "192.168.1.0/24")
+    AND NOT CIDR_MATCH(destination.ip, "192.168.1.0/24", "224.0.0.0/4", "255.255.255.255/32")
+| STATS up_bytes = SUM(COALESCE(source.bytes, 0)),
+        dn_bytes = SUM(COALESCE(destination.bytes, 0))
+  BY minute = BUCKET(@timestamp, 1 minute)
+| EVAL up_mbps = up_bytes * 8 / 60 / 1000000.0,
+       dn_mbps = dn_bytes * 8 / 60 / 1000000.0
+| STATS active_minutes = COUNT(*),
+        up_total_mb = ROUND(SUM(up_bytes) / 1000000.0, 2),
+        dn_total_mb = ROUND(SUM(dn_bytes) / 1000000.0, 2),
+        up_avg  = ROUND(AVG(up_mbps), 3),
+        up_p95  = ROUND(PERCENTILE(up_mbps, 95), 3),
+        up_peak = ROUND(MAX(up_mbps), 2),
+        dn_avg  = ROUND(AVG(dn_mbps), 3),
+        dn_p95  = ROUND(PERCENTILE(dn_mbps, 95), 3),
+        dn_peak = ROUND(MAX(dn_mbps), 2)
+
+// ============================================================================
+// PARTE 8 — INVENTARIO (LOOKUP INDEX), USO POR DISPOSITIVO Y ALERTAS
+// ============================================================================
+
+// 8.1 Descubrimiento inicial de pares (source.mac, source.ip) en Zeek
+FROM logs-zeek.connection-home
+| WHERE source.mac IS NOT NULL
+| STATS conns = COUNT(*), first_seen = MIN(@timestamp)
+  BY source.mac, source.ip
+| SORT conns DESC
+
+// 8.2 Tráfico por dispositivo (enriquecido con LOOKUP JOIN por source.ip)
+FROM logs-zeek.connection-home
+| LOOKUP JOIN home-devices ON source.ip
+| EVAL mb = (COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)) / 1000000.0
+| STATS mb = ROUND(SUM(mb), 2), conns = COUNT(*)
+  BY device.name, device.type
+| SORT mb DESC
+
+// 8.3 Tráfico agrupado por tipo de dispositivo (device.type)
+FROM logs-zeek.connection-home
+| LOOKUP JOIN home-devices ON source.ip
+| EVAL mb = (COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)) / 1000000.0
+| STATS mb = ROUND(SUM(mb), 2), conns = COUNT(*)
+  BY device.type
+| SORT mb DESC
+
+// 8.4 Actividad horaria por dispositivo (horas UTC)
+FROM logs-zeek.connection-home
+| LOOKUP JOIN home-devices ON source.ip
+| WHERE device.name IS NOT NULL
+| EVAL mb = (COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)) / 1000000.0
+| STATS mb = ROUND(SUM(mb), 2), conns = COUNT(*)
+  BY hour = BUCKET(@timestamp, 1 hour), device.name
+| WHERE mb >= 0.05
+| SORT hour, mb DESC
+
+// 8.5 Top 20 nombres de servidor TLS (SNI) enriquecidos por dispositivo
+FROM logs-zeek.ssl-home
+| LOOKUP JOIN home-devices ON source.ip
+| STATS n = COUNT(*) BY device.name, zeek.ssl.server.name
+| SORT n DESC
+| LIMIT 20
+
+// 8.6 Comprobación empírica Pregunta 7.1: qué ocurre al unir el tráfico por MAC
+// (Efecto fan-out en dispositivos con varias IPs + proxy MAC L2 del RE505X)
+FROM logs-zeek.connection-home
+| WHERE source.mac IS NOT NULL
+| EVAL device.mac = source.mac
+| LOOKUP JOIN home-devices ON device.mac
+| EVAL mb = (COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)) / 1000000.0
+| STATS mb = ROUND(SUM(mb), 2), conns = COUNT(*)
+  BY device.name, device.type
+| SORT mb DESC
+
+// 8.7 Desglose de la fila device.name = null (Pregunta 7.3)
+FROM logs-zeek.connection-home
+| LOOKUP JOIN home-devices ON source.ip
+| WHERE device.name IS NULL
+| EVAL mb = (COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)) / 1000000.0
+| STATS mb = ROUND(SUM(mb), 3), conns = COUNT(*)
+  BY source.ip, source.mac
+| SORT mb DESC
+| LIMIT 25
+
+// 8.8 Verificación del ciclo de vida completo de alertas (fired -> recovered)
+FROM lab-alerts
+| WHERE rule.name LIKE "home-*"
+| KEEP @timestamp, event.action, rule.name, alert.value, message
+| SORT @timestamp
+
+// ============================================================================
+// DEFINICIONES DE REGLAS DE ALERTA EN KIBANA (PARTE 8, PASO 4)
+// Tipo: Elasticsearch query | Lenguaje: ES|QL | Campo tiempo: @timestamp
+// Frecuencia: cada 1 minuto | Ventana temporal: 30 días (datos históricos)
+// Conector: lab-alerts (Index connector) — On status changes (fired & recovered)
+// ============================================================================
+
+// --- REGLA 1: home-unknown-device ---
+// Condición: IS ABOVE 0 (o >= 1 filas devueltas)
+// Consulta ES|QL:
+FROM logs-zeek.connection-home
+| WHERE source.mac IS NOT NULL
+| EVAL device.mac = source.mac
+| LOOKUP JOIN home-devices ON device.mac
+| WHERE device.name IS NULL
+| STATS first_seen = MIN(@timestamp), conns = COUNT(*) BY source.mac
+
+// Acción 1 (When query matched / fired) — lab-alerts:
+// {
+//   "event.provider": "kibana",
+//   "event.action": "fired",
+//   "rule.name": "{{rule.name}}",
+//   "alert.severity": "high",
+//   "alert.value": "{{context.value}}",
+//   "message": "{{#context.hits}}{{_source.source.mac}} {{/context.hits}}"
+// }
+//
+// Acción 2 (Recovered) — lab-alerts:
+// {
+//   "event.provider": "kibana",
+//   "event.action": "recovered",
+//   "rule.name": "{{rule.name}}",
+//   "alert.severity": "high",
+//   "alert.value": "0",
+//   "message": "All observed MAC addresses are now present in home-devices"
+// }
+
+// --- REGLA 2: home-night-traffic ---
+// Horario elegido: 00:00-05:59 UTC (01:00-06:59 CET, franja de descanso real)
+// Umbral elegido: > 10 MB (ruido base nocturno de IoT/extensor <= 5,1 MB;
+//                 laptop-1 supera el umbral con 11,5-11,9 MB en Windows Modern Standby)
+// Consulta ES|QL:
+FROM logs-zeek.connection-home
+| WHERE DATE_EXTRACT("HOUR_OF_DAY", @timestamp) < 6
+| LOOKUP JOIN home-devices ON source.ip
+| EVAL mb = (COALESCE(source.bytes, 0) + COALESCE(destination.bytes, 0)) / 1000000.0
+| STATS mb = ROUND(SUM(mb), 1) BY device.name
+| WHERE mb > 10
+
+// Acción 1 (When query matched / fired) — lab-alerts:
+// {
+//   "event.provider": "kibana",
+//   "event.action": "fired",
+//   "rule.name": "{{rule.name}}",
+//   "alert.severity": "warning",
+//   "alert.value": "{{context.value}}",
+//   "message": "{{#context.hits}}{{_source.device.name}}: {{_source.mb}} MB; {{/context.hits}}"
+// }
+//
+// Acción 2 (Recovered) — lab-alerts:
+// {
+//   "event.provider": "kibana",
+//   "event.action": "recovered",
+//   "rule.name": "{{rule.name}}",
+//   "alert.severity": "warning",
+//   "alert.value": "0",
+//   "message": "No device exceeds the night traffic threshold"
+// }

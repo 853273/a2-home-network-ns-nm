@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Práctica 2 — Informe de Network Security (NS)</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-size: 9.8pt;
+  line-height: 1.48;
+  color: #1e293b;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 12px 20px;
+}
+h1 { font-size: 19pt; color: #0f172a; margin: 0 0 4px 0; border-bottom: 2.5px solid #2563eb; padding-bottom: 6px; }
+h2 { font-size: 13.5pt; color: #1e3a8a; margin-top: 22px; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; page-break-after: avoid; }
+h3 { font-size: 11pt; color: #0f172a; margin-top: 14px; margin-bottom: 5px; page-break-after: avoid; }
+p { margin: 6px 0 8px 0; text-align: justify; }
+ul, ol { margin: 4px 0 10px 0; padding-left: 22px; }
+li { margin-bottom: 4px; }
+code {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 8.6pt;
+  background: #f1f5f9;
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: #0f172a;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 14px 0;
+  font-size: 8.4pt;
+  page-break-inside: auto;
+}
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+th {
+  background: #1e3a8a;
+  color: #ffffff;
+  font-weight: 600;
+  padding: 5px 6px;
+  border: 1px solid #1e3a8a;
+}
+td {
+  padding: 4.5px 6px;
+  border: 1px solid #cbd5e1;
+  vertical-align: top;
+}
+tbody tr:nth-child(even) { background: #f8fafc; }
+blockquote.callout {
+  background: #eff6ff;
+  border-left: 4px solid #2563eb;
+  margin: 10px 0;
+  padding: 8px 12px;
+  font-size: 9.2pt;
+}
+blockquote.callout-warn {
+  background: #fef3c7;
+  border-left: 4px solid #d97706;
+  margin: 10px 0;
+  padding: 8px 12px;
+  font-size: 9.2pt;
+}
+figure {
+  margin: 12px 0;
+  text-align: center;
+  page-break-inside: avoid;
+}
+figure img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+}
+figcaption {
+  font-size: 8.5pt;
+  color: #475569;
+  margin-top: 4px;
+  font-style: italic;
+}
+hr { border: none; border-top: 1px solid #e2e8f0; margin: 14px 0; }
+</style>
+</head>
+<body>
+<h1>Práctica 2 — Tu Red Doméstica, Vista desde el Cable</h1>
+<h2>Informe de Network Security (NS)</h2>
+<ul>
+<li><strong>Asignatura:</strong> Network Security (NS)</li>
+<li><strong>Autor:</strong> Diego Salbidea Presa</li>
+<li><strong>Fecha:</strong> Diciembre de 2026</li>
+<li><strong>Ventana de captura:</strong> 14-12-2026, 02:47:54 UTC – 12:36:30 UTC (03:47:54 – 13:36:30 CET, hora local de España)</li>
+<li><strong>Duración total:</strong> 9 horas y 48 minutos (588 minutos)</li>
+</ul>
+<blockquote class="callout"><strong>Declaración de privacidad y ética:</strong> Se obtuvo consentimiento informado por escrito de todos los residentes de la vivienda antes de iniciar la captura, cubriendo tanto el análisis local como el uso de asistentes de IA para redactar consultas. En cumplimiento estricto de las reglas de la práctica (Sección 13), este informe describe <strong>dispositivos, no personas</strong>: todos los nombres de host que contenían nombres propios han sido anonimizados (<code>phone-1</code>, <code>laptop-1</code>, etc.), se han eliminado identificadores locales únicos de mDNS, los destinos de los dispositivos personales se presentan únicamente por <strong>categorías</strong> (nunca listados de sitios visitados) y no se adjuntan capturas <code>pcap</code>, logs en bruto ni formularios de consentimiento.</blockquote>
+<hr/>
+<h2>1. Resumen de la Captura (Partes 1–4)</h2>
+<h3>1.1 Entorno y Configuración de la Captura</h3>
+<ul>
+<li><strong>Equipo de captura:</strong> Ordenador de sobremesa (torre por piezas con placa base ASUS, <code>ASUSTek Computer Inc.</code>, MAC <code>cc:28:aa:da:e6:f0</code>), arrancado con <strong>Ubuntu 24.04 Live USB</strong> mediante <strong>Ventoy 1.1.18</strong> (particionamiento GPT, <em>Secure Boot</em> activado tras registrar la clave MOK de Ventoy).</li>
+<li><strong>Conexión física a la red:</strong> Conectado mediante <strong>cable Ethernet (<code>enp3s0</code>) al puerto Ethernet del repetidor Wi-Fi TP-Link <code>RE505X</code></strong>, evitando el uso de interfaz inalámbrica en el equipo de captura y asegurando estabilidad física durante las casi 10 horas de registro.</li>
+<li><strong>Red doméstica y router del ISP:</strong> Subred IPv4 <code>192.168.1.0/24</code> (junto con prefijo IPv6 delegado <code>2a0c:5a81:820c:b000::/64</code>). El router principal es una pasarela residencial <strong>ZTE</strong> (<code>d8:e8:44:b3:f0:30</code>, IPv4 <code>192.168.1.1</code>, enlace local IPv6 <code>fe80::1</code>) suministrada por <strong>Digi Spain</strong>.</li>
+<li><strong>Configuración como pasarela (<code>a2-gateway.sh</code>):</strong></li>
+<li>Se desactivó el servidor DHCP IPv4 del router; el equipo de captura fijó su dirección <code>192.168.1.145/24</code>, activó el reenvío IPv4 (<code>ip_forward=1</code>), deshabilitó redirecciones ICMP (<code>send_redirects=0</code>), aplicó NAT <em>masquerade</em> mediante <code>nftables</code> para tráfico externo y arrancó <code>dnsmasq</code> concediendo <em>leases</em> de 30 minutos (<code>192.168.1.153</code>–<code>192.168.1.242</code>) con <code>192.168.1.145</code> como puerta de enlace y servidor DNS.</li>
+<li>Se ejecutaron en paralelo <strong>Zeek</strong> (<code>-C</code> para ignorar sumas de comprobación por <em>offloading</em>, <code>mac-logging</code>, salida JSON), <strong>Suricata 7.0.3</strong> (reglas <em>Emerging Threats Open</em>, <code>-k none</code>), <strong>tcpdump</strong> (búfer circular de 20 × 1 GB) y el contador por minuto <code>rx_bytes</code> (<code>traffic.csv</code>), protegidos contra suspensión mediante <code>systemd-inhibit</code>.</li>
+</ul>
+<h3>1.2 Calidad de la Captura y Resumen del Conjunto de Datos</h3>
+<p>La captura transcurrió de forma ininterrumpida durante <strong>9 h 48 min</strong>, abarcando tanto la madrugada (<code>03:47–07:00 CET</code>) como la mañana y el mediodía (<code>07:00–13:36 CET</code>).</p>
+<table><thead><tr>
+<th style="text-align:left">Métrica</th>
+<th style="text-align:left">Valor medido</th>
+<th style="text-align:left">Fuente</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Paquetes capturados</td>
+<td style="text-align:left"><strong>373.534</strong> paquetes (un único archivo <code>home-00.pcap</code>, <strong>269,2 MB</strong>)</td>
+<td style="text-align:left"><code>tcpdump.out</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Paquetes descartados</td>
+<td style="text-align:left"><strong>0</strong> descartados (<code>tcpdump</code>), <strong>0 (0,00%)</strong> (<code>Zeek</code>), <strong>0 (0,00%)</strong> (<code>Suricata</code>)</td>
+<td style="text-align:left"><code>*.out</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Pérdida TCP en Zeek</td>
+<td style="text-align:left"><strong>0,0000%</strong> en los 41 intervalos de 15 minutos</td>
+<td style="text-align:left"><code>zeek/capture_loss.log</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Total <code>rx_bytes</code> contado</td>
+<td style="text-align:left"><strong>252,96 MB</strong> en 588 minutos (media <code>0,057 Mbps</code>, pico <code>4,268 Mbps</code>)</td>
+<td style="text-align:left"><code>traffic.csv</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Registros Zeek generados</td>
+<td style="text-align:left"><code>11.739</code> <code>conn</code>, <code>21.766</code> <code>dns</code>, <code>1.577</code> <code>ssl</code>, <code>386</code> <code>quic</code>, <code>208</code> <code>http</code>, <code>75</code> <code>dhcp</code>, <code>151</code> <code>files</code>, <code>1</code> <code>pe</code></td>
+<td style="text-align:left"><code>zeek/*.log</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Alertas de Suricata</td>
+<td style="text-align:left"><strong>32 alertas</strong> repartidas en <strong>10 firmas distintas</strong></td>
+<td style="text-align:left"><code>suricata/eve.json</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Dispositivos con <em>lease</em> DHCP</td>
+<td style="text-align:left"><strong>7 MACs únicas</strong> (<code>phone-1</code>, <code>laptop-1</code>, <code>extender-1</code>, <code>phone-2</code>, <code>pc-1</code>, <code>bulb-1</code>, <code>iot-tuya-1</code>)</td>
+<td style="text-align:left"><code>dnsmasq.log</code></td>
+</tr>
+</tbody></table>
+<h3>1.3 Observaciones Operativas e Incidencias Detectadas</h3>
+<ol>
+<li><strong>Seis mensajes <code>DHCPDECLINE</code> consecutivos de <code>phone-1</code> al inicio:</strong> Entre las <code>02:48:13</code> y las <code>02:49:33 UTC</code>, <code>phone-1</code> (<code>04:13:7a:c8:c0:59</code>) aceptó y rechazó seis direcciones IP consecutivas (<code>.231</code> a <code>.236</code>) antes de estabilizarse en <code>192.168.1.237</code> a las <code>02:49:47 UTC</code>. La inspección de <code>home-00.pcap</code> confirma que el teléfono ejecutó sondas ARP de detección de dirección duplicada tras cada <code>DHCPACK</code> hasta fijar <code>.237</code>.</li>
+<li><strong>IPv6 SLAAC + RDNSS activo sorteando el equipo de captura:</strong> Aunque el servidor DHCP IPv4 del router se desactivó, el router continuó emitiendo <strong>301 anuncios de router ICMPv6 (<em>Router Advertisements</em>)</strong> anunciando el prefijo <code>2a0c:5a81:820c:b000::/64</code> y <strong>servidores DNS IPv6 mediante RDNSS</strong> (<code>2a0c:5a80:0:2::1</code>, <code>2a0c:5a84:0:2::1</code>, <code>fe80::1</code>). Como resultado, los dispositivos de doble pila enviaron tráfico IPv6 y la mayoría de sus consultas DNS directamente al router (detallado en la Sección 5.2). Asimismo, dado que el filtro BPF de <code>a2-gateway.sh</code> solo excluye la IPv4 del equipo de captura (<code>192.168.1.145</code>), su propio tráfico IPv6 (<code>2a0c:5a81:820c:b000:31e1:bdb2:bb07:6d47</code>, <code>13,01 MB</code>) quedó registrado y se excluyó explícitamente de los totales domésticos.</li>
+<li><strong>Reescritura de MAC en Capa 2 por el repetidor TP-Link <code>RE505X</code>:</strong> El extensor Wi-Fi (<code>e4:43:cf:fa:d7:6c</code>) opera en modo puente inalámbrico 802.11 de 3 direcciones, sustituyendo la MAC origen de las tramas de los clientes conectados a través de él por su propia MAC. Esto provocó que <code>orig_l2_addr = e4:43:cf:fa:d7:6c</code> apareciese en el <strong>40%</strong> del tráfico de <code>pc-1</code>, el <strong>73%</strong> de <code>phone-1</code> y el <strong>72%</strong> de <code>phone-2</code> en <code>conn.log</code> — un matiz esencial al elegir entre agrupar tráfico por IP o por MAC.</li>
+<li><strong>Devolución ordenada de la red:</strong> A las <code>12:36 UTC</code> se ejecutó <code>a2-gateway.sh stop</code> (deteniendo la captura pero manteniendo enrutamiento y DNS), se reactivó el servidor DHCP del router con su configuración original, los dispositivos recuperaron sus <em>leases</em> del router y <code>a2-gateway.sh finish</code> devolvió el equipo de captura a modo cliente normal sin cortes prolongados.</li>
+<li><strong>Arranque Ventoy y migración manual de clientes:</strong> Durante el primer arranque desde el USB con Ventoy fue necesario registrar la clave MOK para <em>Secure Boot</em> (<code>ENROLL_THIS_KEY_IN_MOKMANAGER.cer</code>). Asimismo, tras desactivar el servidor DHCP del router Digi, fue necesario reconectar manualmente el Wi-Fi de los dispositivos principales para forzar la solicitud inmediata de <em>lease</em> frente al equipo de captura.</li>
+</ol>
+<hr/>
+<h2>2. Mapa de Cobertura — Qué No Vio el Equipo de Captura (Parte 5)</h2>
+<p>Un punto de captura únicamente observa el tráfico que lo atraviesa. La Tabla 1 recoge los <strong>12 dispositivos domésticos</strong> detectados (7 que obtuvieron <em>lease</em> DHCP del equipo de captura y 5 dispositivos domóticos observados exclusivamente mediante tráfico local L2/mDNS/difusión con <em>leases</em> antiguos del router), excluyendo el equipo de captura (<code>192.168.1.145</code>, <code>cc:28:aa:da:e6:f0</code>) y el router del ISP (<code>192.168.1.1</code>, <code>d8:e8:44:b3:f0:30</code>).</p>
+<h3>Tabla 1 — Mapa de Cobertura de la Red Doméstica</h3>
+<table><thead><tr>
+<th style="text-align:left">Dispositivo (Anonimizado)</th>
+<th style="text-align:left">Conexión</th>
+<th style="text-align:left">Dirección(es) vista(s)</th>
+<th style="text-align:left">¿A través del equipo de captura (IPv4)?</th>
+<th style="text-align:left">Por qué no / Desde cuándo (UTC / CET)</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.237</code> (rechazó <code>.231</code>–<code>.236</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>02:48 UTC</code> (<code>03:48 CET</code>)</td>
+<td style="text-align:left">Reconectado al inicio; tráfico IPv6 y DNS IPv6 sortearon la pasarela</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>laptop-1</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.174</code> (antigua <code>.149</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>02:54 UTC</code> (<code>03:54 CET</code>)</td>
+<td style="text-align:left">Despertó de madrugada y se unió; activo solo <code>02:54–03:50 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>extender-1</code> (<code>RE505X</code>)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.236</code> (antigua <code>.143</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>04:34 UTC</code> (<code>05:34 CET</code>)</td>
+<td style="text-align:left">Se unió al expirar su <em>lease</em> (<code>DHCPNAK</code> en <code>.143</code>); visible vía TDP antes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-2</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.180</code> (antigua <code>.135</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>06:00 UTC</code> (<code>07:00 CET</code>)</td>
+<td style="text-align:left">Se unió a las <code>06:00 UTC</code> al reconectar; activo <code>06:00–06:42 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>pc-1</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.188</code> (antigua <code>.146</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>06:10 UTC</code> (<code>07:10 CET</code>)</td>
+<td style="text-align:left">Encendido por la mañana; activo <code>06:10–06:34 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>bulb-1</code> (<code>Tapo L530</code>)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.205</code> (antigua <code>.80</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>07:39 UTC</code> (<code>08:39 CET</code>)</td>
+<td style="text-align:left">Encendida/reconectada por la mañana; activa <code>07:39–07:45 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>iot-tuya-1</code> (<code>wlan0</code>, bombilla)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.182</code> (antigua <code>.137</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>10:52 UTC</code> (<code>11:52 CET</code>)</td>
+<td style="text-align:left">Mantuvo <code>.137</code> de noche (UDP 6667 visible); se unió al renovar <em>lease</em></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tv-living-room</code> (TCL Smart TV)</td>
+<td style="text-align:left">Cable Ethernet</td>
+<td style="text-align:left"><code>192.168.1.128</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS + 1 flujo TLS)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>chromecast-bedroom</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.130</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-echo</code> (Amazon Echo)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.131</code></td>
+<td style="text-align:left"><strong>No</strong> (L2/mDNS + DNS/TLS parcial)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> del router; usa IPv6 y DNS fijo <code>8.8.8.8</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>nest-hub</code> (Google Nest Hub)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.132</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS/difusiones UDP)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-google-home</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.134</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS/difusiones UDP)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+</tbody></table>
+<h3>Revisión Explícita de las Siete Brechas de Visibilidad</h3>
+<ol>
+<li><strong>Dispositivos que nunca se unieron:</strong> Cinco dispositivos domóticos (<code>.128</code>, <code>.130</code>, <code>.131</code>, <code>.132</code>, <code>.134</code>) conservaron sus <em>leases</em> del router durante toda la captura. Aunque sus difusiones de Capa 2 (mDNS, SSDP, descubrimiento Google Cast, UDP <code>6537</code>/<code>9478</code>/<code>9999</code>) fueron visibles en el dominio de difusión compartido, su tráfico hacia Internet salió directamente por <code>192.168.1.1</code>.</li>
+<li><strong>Direcciones IP fijas manuales y otros dispositivos:</strong> No existen otros dispositivos activos en la vivienda fuera de los 12 listados en la Tabla 1, ni dispositivos con dirección IP fija configurada manualmente apuntando al router.</li>
+<li><strong>Bypass por IPv6 (brecha principal confirmada):</strong> El paquete <code>#135</code> de <code>home-00.pcap</code> demuestra que el router del ISP anunció el prefijo <code>2a0c:5a81:820c:b000::/64</code> junto con servidores RDNSS (<code>2a0c:5a80:0:2::1</code>, <code>2a0c:5a84:0:2::1</code>, <code>fe80::1</code>). Todos los equipos de doble pila (<code>phone-1</code>, <code>phone-2</code>, <code>pc-1</code>, <code>laptop-1</code>, <code>speaker-echo</code>) obtuvieron direcciones IPv6 globales y enviaron sus conexiones IPv6 y consultas DNS IPv6 directamente a <code>fe80::1</code>. Por tanto, <strong>los volúmenes medidos reflejan únicamente el tráfico IPv4</strong>; el consumo real total en servicios compatibles con IPv6 (Google, YouTube, iCloud) fue superior.</li>
+<li><strong>Tráfico interno de la vivienda (LAN a LAN):</strong> El tráfico unicast entre dos dispositivos de <code>192.168.1.0/24</code> normalmente no atraviesa la pasarela. Sí se capturó el tráfico multicast/broadcast (mDNS, SSDP, TDP, Tuya UDP <code>6667</code>) y, de forma reseñable, las sesiones TLS locales de Google Cast desde <code>phone-1</code> hacia <code>.128:8009</code>, <code>.134:8009</code> y <code>.134:32226</code> sí cruzaron <code>enp3s0</code> (provocando alertas de flujo por duplicación de paquetes).</li>
+<li><strong>Otras redes:</strong> El TP-Link <code>RE505X</code> actúa como extensor de Capa 2 en la misma subred (no como un segundo router con NAT), de modo que el tráfico de sus clientes sí fue capturado (con reescritura de MAC). Cualquier tráfico cursado por datos móviles (4G/5G) o redes invitadas queda fuera de cobertura.</li>
+<li><strong>Qué oculta el cifrado:</strong> El contenido de las sesiones HTTPS/TLS (<code>1.577</code>), QUIC (<code>386</code>) y MQTTS (<code>8883</code>) está cifrado; únicamente son visibles los metadatos (IPs, puertos, bytes, tiempos y SNI/certificados en claro). Además, <code>iot-tuya-1</code> omite por completo el campo SNI en TLS y <code>phone-1</code> empleó Apple iCloud Private Relay (<code>mask.icloud.com</code>), ocultando los destinos tunelizados.</li>
+<li><strong>Horas no cubiertas:</strong> La captura cubrió de <strong>03:47 a 13:36 CET de un lunes</strong> (noche y mañana), quedando fuera la <strong>tarde y la franja nocturna de mayor actividad (13:36–03:47 CET)</strong>. Por ello no pueden extrapolarse hábitos de entretenimiento vespertino ni el consumo diario completo.</li>
+</ol>
+<h3>Validación Experimental del Mapa de Cobertura con Eventos Reales</h3>
+<p>Tres acciones controladas realizadas durante la mañana confirman empíricamente los límites exactos de visibilidad del punto de captura:</p>
+<ul>
+<li><strong>Prueba de velocidad en <code>phone-1</code> (<code>11:52 CET</code> durante la captura: <code>71 Mbps</code>; <code>13:38 CET</code> ya devuelta la red al router, desde el mismo punto de la casa: <code>62 Mbps</code>):</strong> Exactamente entre las <strong><code>10:52:05</code> y <code>10:52:25 UTC</code> (<code>11:52:05–11:52:25 CET</code>)</strong>, <code>phone-1</code> registró únicamente <code>8</code> microconexiones TLS IPv4 (<code>0,036 MB</code> en total) hacia los nodos Open Connect de Digi Spain usados por <em>fast.com</em> (<code>ipv6-c003-mad001-digies-isp.1.oca.nflxvideo.net</code> y <code>ipv6-c004-bcn001-digies-isp.1.oca.nflxvideo.net</code>), mientras que <code>traffic.csv</code> no mostró ningún pico cercano a <code>71 Mbps</code> en ese minuto (<code>2,10 Mbps</code> de media). Esto demuestra de forma directa la <strong>Brecha 3 (bypass IPv6)</strong>: la transferencia masiva del test de velocidad cursó por <strong>IPv6 directamente hacia el router Digi (<code>fe80::1</code>)</strong>, sorteando por completo la pasarela IPv4 (lo que además explica que el resultado durante la captura, <code>71 Mbps</code>, no sufriera cuello de botella frente a los <code>62 Mbps</code> posteriores sobre el router, dentro de la variabilidad normal del Wi-Fi).</li>
+<li><strong>Envío de vídeo por Google Cast desde <code>phone-1</code> hacia <code>tv-living-room</code> (~<code>11:53–12:02 CET</code> / <code>10:53–11:02 UTC</code>):</strong> En los logs queda perfectamente reflejado el inicio de la sesión desde <code>phone-1</code> (<code>10:56:21 UTC</code>, conexión QUIC/TLS a la plataforma de vídeo) seguido de <code>451</code> sesiones locales Google Cast TLS (<code>10:57:20–11:02:18 UTC</code>, <code>4,84 MB</code>) hacia <code>tv-living-room:8009</code> y <code>speaker-google-home:8009/32226</code> (causando las 14 alertas <code>SURICATA STREAM</code>). En cambio, la descarga real del flujo de vídeo por parte de <code>tv-living-room</code> <strong>no aparece</strong>, confirmando la Brecha 1: al conservar su <em>lease</em> del router (<code>192.168.1.1</code>), la TV descargó el vídeo directamente a través del router Digi sin pasar por la torre de captura.</li>
+<li><strong>Encendido y apagado de una bombilla mediante <code>speaker-google-home</code> (<code>12:52 CET</code> / <code>11:52 UTC</code>):</strong> A esa hora exacta (<code>11:50–11:55 UTC</code>) no se registra ningún tráfico de control hacia la nube en <code>conn.log</code>, validando conjuntamente la Brecha 1 y la Brecha 4: <code>speaker-google-home</code> (<code>.134</code>) envió el comando de voz directamente por el router Digi (al mantener <em>lease</em> antiguo), y el control local hacia la bombilla dentro de la LAN (o mediante un dispositivo cuyo <em>lease</em> de 30 min ya había expirado, como <code>bulb-1</code> <code>.205</code>, mientras <code>iot-tuya-1</code> <code>.182</code> sí registró actividad MQTTS/HTTPS con su nube a las <code>10:52 UTC</code> / <code>11:52 CET</code> y a las <code>12:35 UTC</code> / <code>13:35 CET</code>) no atravesó la pasarela.</li>
+</ul>
+<hr/>
+<h2>3. Respuestas a las Preguntas del Enunciado (Preguntas 1–5)</h2>
+<h3>Pregunta 1 (Parte 2 — El Portátil como Router)</h3>
+<ol>
+<li><strong>Sin NAT, ¿qué mitad de una conversación entre un teléfono y un servidor web pasaría por el portátil y cuál no? ¿Por qué?</strong><br/>&bull; Pasaría la <strong>mitad saliente</strong> (<code>teléfono → portátil → router → Internet</code>), porque el teléfono aprende mediante DHCP que su puerta de enlace predeterminada es el portátil (<code>192.168.1.145</code>).<br/>&bull; La <strong>mitad de vuelta</strong> (<code>Internet → router → teléfono</code>) <strong>no</strong> pasaría por el portátil: al estar el teléfono y el router en la misma subred de Capa 2 (<code>192.168.1.0/24</code>), el router entregaría las respuestas directamente al teléfono mediante ARP. Al activar NAT (<em>masquerade</em>), el portátil reescribe la IP origen a <code>192.168.1.145</code>, obligando al router a devolver todas las respuestas al portátil para que Zeek y Suricata observen ambos sentidos.</li>
+<li><strong>Un dispositivo con IP fija configurada manualmente (con el router como gateway), ¿pasa por el portátil? ¿Qué habría que cambiar?</strong><br/>&bull; <strong>No.</strong> Al no solicitar configuración por DHCP, conserva <code>192.168.1.1</code> como puerta de enlace y servidor DNS. Para capturarlo habría que cambiar manualmente en su configuración de red tanto el <em>gateway</em> como el servidor DNS a <code>192.168.1.145</code> (o pasarlo temporalmente a DHCP) y revertirlo al finalizar.</li>
+<li><strong>Con DNS seguro (DoH), ¿qué ve el portátil de los nombres que busca un navegador y dónde más puede encontrarse el nombre del sitio?</strong><br/>&bull; Con DoH, las resoluciones viajan cifradas sobre HTTPS (TCP/443 o QUIC/UDP 443) hacia el resolvedor DoH (p. ej., <code>dns.google</code>, <code>cloudflare-dns.com</code>), por lo que el portátil <strong>no ve consultas DNS en puerto 53</strong>.<br/>&bull; Sin embargo, el nombre del sitio sigue pudiendo observarse en: <strong>(a)</strong> el campo <strong>TLS SNI</strong> en claro (<code>ssl.log</code>) o <strong>QUIC Initial SNI</strong> (<code>quic.log</code>) al conectar con el servidor destino (salvo que se utilice <em>Encrypted Client Hello / ECH</em>), <strong>(b)</strong> los campos <strong>CN / SAN del certificado X.509</strong> (<code>x509.log</code>, visibles en TLS 1.2; cifrados en TLS 1.3), <strong>(c)</strong> la cabecera <strong><code>Host</code> en HTTP</strong> sin cifrar (<code>http.log</code>) y <strong>(d)</strong> la resolución inversa / ASN de la IP destino.</li>
+<li><strong>Si el ISP proporciona IPv6, ¿pasa ese tráfico por el portátil? ¿Cómo comprobar si la red tiene IPv6?</strong><br/>&bull; <strong>No.</strong> Los clientes IPv6 autoconfiguran su puerta de enlace predeterminada (y habitualmente los servidores DNS mediante RDNSS) directamente a partir de los anuncios <strong>ICMPv6 Router Advertisement (SLAAC)</strong> del router, al margen del DHCP IPv4.<br/>&bull; Se comprueba con <code>ip -6 route show default</code> (si devuelve <code>default via fe80::...</code>, hay IPv6 activo). En nuestra vivienda <strong>hay IPv6 activo</strong>: el paquete <code>#135</code> de <code>home-00.pcap</code> confirma que el router ZTE (<code>fe80::1</code>) anuncia <code>2a0c:5a81:820c:b000::/64</code> y tres servidores DNS IPv6 por RDNSS.</li>
+</ol>
+<h3>Pregunta 2 (Parte 3 — Captura)</h3>
+<ol>
+<li><strong>¿Qué se vería en Zeek si el filtro BPF no excluyese el tramo portátil↔Internet y por qué cada conexión aparecería duplicada?</strong><br/>&bull; Al emplear el portátil una <strong>única interfaz (<code>enp3s0</code>)</strong>, cada paquete reenviado la cruza <strong>dos veces</strong>: primero entre el dispositivo y el portátil (IP real del equipo, p. ej. <code>192.168.1.188 ↔ servidor</code>) y después, tras el NAT <em>masquerade</em>, entre el portátil y el router (<code>192.168.1.145 ↔ servidor</code>). Sin ese filtro, Zeek registraría <strong>cada conexión por duplicado</strong>, doblando el volumen y mezclando el tráfico de toda la casa bajo la única IP del portátil junto con su propio tráfico.</li>
+<li><strong>Tras una captura de 12 horas, ¿qué contiene el <code>pcap</code> y qué contienen los logs de Zeek? ¿Por qué conservar ambos?</strong><br/>&bull; Los <strong>logs de Zeek</strong> almacenan metadatos estructurados y compactos (pocos MB) de <strong>toda</strong> la captura: conexiones, consultas DNS, handshakes TLS/QUIC, peticiones HTTP, hashes de ficheros y <em>leases</em> DHCP.<br/>&bull; El <strong>búfer circular <code>pcap</code></strong> (<code>20 × 1 GB</code>) guarda <strong>todos los paquetes completos</strong> (cabeceras y carga útil) de toda la sesión (como en nuestro caso, <code>269,2 MB</code> en un único archivo) o de los <strong>últimos 20 GB</strong> en redes muy cargadas donde se sobrescriben los ficheros más antiguos.<br/>&bull; Conservar <strong>ambos</strong> es complementario: Zeek permite consultas SQL rápidas sobre horas enteras sin perder histórico si el anillo <code>pcap</code> rota, mientras que el <code>pcap</code> permite verificar detalles a nivel de paquete (cabeceras HTTP completas, flags TCP, cambios de MAC en Capa 2, opciones RDNSS en ICMPv6, extracción de ficheros en NetworkMiner/Wireshark) ausentes en los resúmenes.</li>
+</ol>
+<h3>Pregunta 3 (Parte 4 — Devolver la Red)</h3>
+<ol>
+<li><strong>¿Por qué debe activarse el DHCP del router antes de ejecutar <code>finish</code>? ¿Qué ocurre a un teléfono con <em>lease</em> del portátil si se ejecuta <code>finish</code> justo tras <code>stop</code>?</strong><br/>&bull; Mientras un dispositivo conserva el <em>lease</em> del portátil, su puerta de enlace y DNS siguen siendo <code>192.168.1.145</code>. <code>stop</code> deja de entregar nuevos <em>leases</em> pero mantiene el reenvío y DNS activos para que los equipos vuelvan al router de forma transparente al renovar (en ≤30 min).<br/>&bull; Si se ejecuta <code>finish</code> inmediatamente después de <code>stop</code> (o con el DHCP del router todavía apagado), el portátil desactiva <code>ip_forward</code>, borra las reglas NAT y detiene <code>dnsmasq</code>. El teléfono <strong>pierde instantáneamente la salida a Internet y la resolución DNS</strong> hasta que expire su <em>lease</em> o el usuario reconecte el Wi-Fi; y si el DHCP del router aún no estuviera encendido, ni siquiera podría obtener dirección IP al reconectar.</li>
+</ol>
+<h3>Pregunta 4 (Parte 5 — Mapa de Cobertura y Alternativas)</h3>
+<ol>
+<li><strong>¿Qué dispositivos, horas y tipos de tráfico faltan en tu mapa de cobertura y qué conclusiones limitan?</strong><br/>&bull; Faltan: <strong>(a)</strong> el tráfico hacia Internet de los 5 dispositivos domóticos que no renovaron <em>lease</em> (<code>.128</code>, <code>.130</code>, <code>.131</code>, <code>.132</code>, <code>.134</code>), <strong>(b)</strong> todo el tráfico de Internet IPv6 y las consultas DNS por RDNSS de equipos de doble pila, <strong>(c)</strong> la franja de tarde y noche (<code>13:36–03:47 CET</code>) y <strong>(d)</strong> tráfico unicast LAN-LAN o por red móvil.<br/>&bull; Conclusiones limitadas: no podemos afirmar el volumen total diario en doble pila, no podemos perfilar las nubes externas contactadas por la Smart TV/Chromecast/altavoces Google y no podemos extrapolar el comportamiento matutino a la franja nocturna de ocio.</li>
+<li><strong>En una casa, un switch del salón espeja el puerto hacia el router y los teléfonos usan el Wi-Fi propio del router. ¿Qué tráfico ve el portátil en el puerto espejo y cuál no?</strong><br/>&bull; <strong>Ve</strong> todo el tráfico que cruza ese switch hacia/desde el router o Internet (equipos cableados al switch o conectados a un punto de acceso colgado del switch, así como sus comunicaciones con equipos Wi-Fi del router).<br/>&bull; <strong>No ve</strong> el tráfico entre los teléfonos conectados al Wi-Fi del router e Internet, ni el tráfico directo entre dos teléfonos en el Wi-Fi del router, ni el tráfico local entre dos puertos del switch del salón que nunca sale hacia el enlace troncal espejado.</li>
+<li><strong>¿Por qué espejar el cable entre la ONT de fibra y el router doméstico sirve de poco para perfilar dispositivos?</strong><br/>&bull; Porque en la interfaz WAN hacia la ONT el router ya ha aplicado <strong>NAT (masquerade)</strong> (y encapsulación WAN/PPPoE/VLAN). Todos los equipos del hogar aparecen ocultos tras la <strong>única dirección IP pública WAN</strong> y sus MACs locales y nombres DHCP desaparecen, impidiendo atribuir los flujos a dispositivos individuales.</li>
+<li><strong>Frente al método de pasarela, ¿qué ve mejor el <em>port mirroring</em> y qué cambia en el hogar?</strong><br/>&bull; <strong>Ve mejor:</strong> captura de forma pasiva tráfico <strong>IPv6</strong>, equipos con <strong>IP estática</strong> y dispositivos que <strong>nunca renuevan DHCP</strong>, sin el cuello de botella de una interfaz única ni riesgo de dejar sin Internet a la vivienda si el portátil se apaga.<br/>&bull; <strong>Qué cambia en el hogar:</strong> <strong>nada</strong> a nivel lógico/L3 — no hay que desactivar DHCP, no cambian IPs ni puertas de enlace, no hay microcortes ni espera de recuperación (solo requiere conectar el cable al puerto espejo del switch).</li>
+</ol>
+<h3>Pregunta 5 (Parte 6 — DuckDB y Suricata)</h3>
+<ol>
+<li><strong>Cuando un dispositivo aparece con dos direcciones (como <code>a2-client-linux</code> en el ejemplo, o <code>phone-1</code>, <code>iot-tuya-1</code> y <code>extender-1</code> en nuestra captura), ¿qué ocurrió y cómo afecta a &quot;tráfico por dispositivo&quot; si se agrupa por IP?</strong><br/>&bull; El equipo recibió una <strong>IP distinta</strong> a lo largo de la captura: al migrar del <em>lease</em> del router al del portátil (<code>iot-tuya-1</code>: <code>.137 → .182</code>; <code>extender-1</code>: <code>.143 → .236</code>), por reintentos <code>DHCPDECLINE</code> (<code>phone-1</code>: <code>.231–.236 → .237</code>) o tras expirar un <em>lease</em>.<br/>&bull; Agrupar únicamente por IP divide el tráfico de un mismo dispositivo en varias filas, subestimando su consumo. <em>(En nuestra captura descubrimos además el problema inverso: agrupar ciegamente por <code>orig_l2_addr</code> tampoco funciona porque el repetidor <code>RE505X</code> reescribe las MACs de los clientes con <code>e4:43:cf:fa:d7:6c</code>.)</em></li>
+<li><strong>¿Qué son <code>0.0.0.0</code> y <code>fe80::...</code> con ~0 MB en la consulta de tráfico por dispositivo?</strong><br/>&bull; <code>0.0.0.0</code> es la <strong>dirección IPv4 sin especificar</strong> empleada durante el arranque DHCP (<code>DHCPDISCOVER</code> / <code>DHCPREQUEST</code> hacia <code>255.255.255.255:67</code>) antes de recibir una IP (11 conexiones, <code>0,020 MB</code>).<br/>&bull; <code>fe80::...</code> son <strong>direcciones IPv6 de enlace local</strong> (<code>fe80::/10</code>), autoconfiguradas en toda interfaz IPv6 para protocolos locales no enrutables como <em>Neighbor Discovery</em> (ICMPv6 NDP/RA), mDNS (<code>ff02::fb:5353</code>) y DHCPv6.</li>
+<li><strong>La mayoría de alertas de Suricata en una captura doméstica son <code>SURICATA Applayer Wrong direction first Data</code> o alertas <code>SURICATA STREAM</code>. ¿Significan un ataque? ¿Qué indican sobre el punto de captura?</strong><br/>&bull; <strong>No indican un ataque.</strong> Reflejan <strong>artefactos del punto de captura y del seguimiento de flujos TCP</strong>: conexiones ya abiertas al iniciar la captura (<em>mid-stream</em>), <em>checksum offloading</em>, retransmisiones Wi-Fi o —como comprobamos directamente en nuestra captura— <strong>paquetes duplicados en tráfico LAN-LAN reenviado sin NAT</strong> (<code>phone-1 → .128:8009</code> y <code>.134:8009/32226</code> cruzando <code>enp3s0</code> dos veces con idéntica cuádrupla IP/puerto, disparando 14 alertas <code>SURICATA STREAM Packet with invalid timestamp</code>). Indican que el analista debe entender la topología del punto de observación antes de interpretar alertas de motor de flujo como intrusiones.</li>
+</ol>
+<hr/>
+<h2>4. Inventario y Perfiles de Dispositivos (Parte 6 — Nivel Minimum)</h2>
+<h3>4.1 Inventario Completo de Dispositivos</h3>
+<p>Los 12 dispositivos domésticos observados (más los 2 nodos de infraestructura excluidos de los totales) se cruzaron entre <code>dnsmasq.log</code>, DuckDB (<code>home-queries.sql</code> consultas <code>A1</code>, <code>B1</code>, <code>B5</code>), registros OUI del IEEE, logs de Zeek (<code>http.log</code>, <code>software.log</code>, <code>ssl.log</code>, <code>dns.log</code>) y NetworkMiner (<code>home-00.pcap</code>).</p>
+<table><thead><tr>
+<th style="text-align:left">ID Anonimizado</th>
+<th style="text-align:left">Dirección MAC</th>
+<th style="text-align:left">Fabricante (OUI IEEE)</th>
+<th style="text-align:left">IPv4 vista(s)</th>
+<th style="text-align:left">¿Entró por DHCP?</th>
+<th style="text-align:left">Tráfico total (IPv4)</th>
+<th style="text-align:left">Identificación y Evidencia Clave</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><strong><code>pc-1</code></strong></td>
+<td style="text-align:left"><code>54:8d:5a:15:0b:3a</code></td>
+<td style="text-align:left">Intel Corporate</td>
+<td style="text-align:left"><code>192.168.1.188</code></td>
+<td style="text-align:left">Sí (<code>06:10 UTC</code>)</td>
+<td style="text-align:left"><strong>109,76 MB</strong> (<code>535</code> con.)</td>
+<td style="text-align:left"><strong>PC/Portátil Windows Lenovo.</strong> Hostname DHCP de Windows anonimizado; <code>Microsoft-Delivery-Optimization/10.0</code>, <code>filedownload.csw.lenovo.com</code>, Adobe, Autodesk, Overwolf, NVIDIA, plataforma universitaria.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>phone-1</code></strong></td>
+<td style="text-align:left"><code>04:13:7a:c8:c0:59</code></td>
+<td style="text-align:left">Apple, Inc.</td>
+<td style="text-align:left"><code>192.168.1.237</code> (<code>.231–.236</code>)</td>
+<td style="text-align:left">Sí (<code>02:48 UTC</code>)</td>
+<td style="text-align:left"><strong>80,41 MB</strong> (<code>974</code> con.)</td>
+<td style="text-align:left"><strong>Apple iPhone.</strong> OUI de Apple; User-Agent iOS Safari/GSA; servicios Apple push/ubicación/iCloud Private Relay; mDNS <code>_companion-link</code>, <code>_airplay</code>; vídeo, redes sociales, portal universitario y Google Cast local.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>laptop-1</code></strong></td>
+<td style="text-align:left"><code>0c:0f:d8:df:88:c7</code></td>
+<td style="text-align:left">GSD Viet Nam Tech. (Wi-Fi)</td>
+<td style="text-align:left"><code>192.168.1.174</code></td>
+<td style="text-align:left">Sí (<code>02:54 UTC</code>)</td>
+<td style="text-align:left"><strong>11,50 MB</strong> (<code>34</code> con.)</td>
+<td style="text-align:left"><strong>Portátil Windows.</strong> Hostname DHCP anonimizado; Microsoft NCSI; actualización de McAfee (<code>11,40 MB</code>); <code>Valve/Steam HTTP Client 1.0</code>; servicio mDNS de cliente Spotify de escritorio.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>phone-2</code></strong></td>
+<td style="text-align:left"><code>5e:b1:a0:de:9a:e8</code></td>
+<td style="text-align:left">Aleatoria (Admin. local)</td>
+<td style="text-align:left"><code>192.168.1.180</code></td>
+<td style="text-align:left">Sí (<code>06:00 UTC</code>)</td>
+<td style="text-align:left"><strong>7,19 MB</strong> (<code>110</code> con.)</td>
+<td style="text-align:left"><strong>Apple iPhone (MAC privada Wi-Fi).</strong> DHCP genérico de iPhone; bit de administración local activo (<code>5e</code>); dominios Apple <code>gdmf</code>/<code>wps</code>/<code>guzzoni</code> (Siri); mDNS <code>_companion-link</code>, <code>_raop</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>extender-1</code></strong></td>
+<td style="text-align:left"><code>e4:43:cf:fa:d7:6c</code></td>
+<td style="text-align:left">TP-Link Systems Inc.</td>
+<td style="text-align:left"><code>192.168.1.236</code> (ant. <code>.143</code>)</td>
+<td style="text-align:left">Sí (<code>04:34 UTC</code>)</td>
+<td style="text-align:left"><strong>3,25 MB</strong> (<code>2.076</code> con.)</td>
+<td style="text-align:left"><strong>Repetidor Wi-Fi 6 TP-Link RE505X.</strong> DHCP <code>RE505X</code>; OUI TP-Link; difusión UDP <code>20002</code> (TDP) cada <code>14,18 s</code>; ping ICMP continuo a la pasarela; proxy MAC en Capa 2.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>iot-tuya-1</code></strong></td>
+<td style="text-align:left"><code>70:89:76:b0:73:49</code></td>
+<td style="text-align:left">Tuya Smart Inc.</td>
+<td style="text-align:left"><code>192.168.1.182</code> (ant. <code>.137</code>)</td>
+<td style="text-align:left">Sí (<code>10:52 UTC</code>)</td>
+<td style="text-align:left"><strong>0,022 MB</strong> (<code>19</code> con.)*</td>
+<td style="text-align:left"><strong>Bombilla inteligente Tuya Smart (IoT).</strong> OUI Tuya; DHCP <code>wlan0</code>; difusión local Tuya UDP <code>6667</code> (<code>0,483 MB</code> como <code>.137</code>); <code>m3-eu.lifeaiot.com</code> (MQTTS <code>8883</code>) y <code>a3-eu.lifeaiot.com</code> (<code>443</code>, sin SNI).</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>bulb-1</code></strong></td>
+<td style="text-align:left"><code>d8:44:89:5c:80:bd</code></td>
+<td style="text-align:left">TP-Link Systems Inc.</td>
+<td style="text-align:left"><code>192.168.1.205</code> (ant. <code>.80</code>)</td>
+<td style="text-align:left">Sí (<code>07:39 UTC</code>)</td>
+<td style="text-align:left"><strong>0,019 MB</strong> (<code>8</code> con.)</td>
+<td style="text-align:left"><strong>Bombilla inteligente TP-Link Tapo L530.</strong> DHCP <code>L530</code>; OUI TP-Link; <code>security.iot.i.tplinknbu.com</code> y <code>euw1-device-cloudgateway.iot.i.tplinknbu.com</code> (CA privada de TP-Link); <code>pool.ntp.org</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>tv-living-room</code></strong></td>
+<td style="text-align:left"><code>48:87:b8:a0:6e:51</code></td>
+<td style="text-align:left">TCL King Electrical</td>
+<td style="text-align:left"><code>192.168.1.128</code></td>
+<td style="text-align:left">No (<em>lease</em> previo)</td>
+<td style="text-align:left"><em>4,16 MB (L2/local)</em></td>
+<td style="text-align:left"><strong>Smart TV TCL (Android TV).</strong> OUI TCL; servicios mDNS <code>_googlecast</code> y <code>_androidtvremote2</code> con identificador de estancia; difusión UDP <code>6537</code>; destino Cast en TCP <code>8009</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>speaker-google-home</code></strong></td>
+<td style="text-align:left"><code>00:f6:20:f6:47:64</code></td>
+<td style="text-align:left">Google, Inc.</td>
+<td style="text-align:left"><code>192.168.1.134</code></td>
+<td style="text-align:left">No (<em>lease</em> previo)</td>
+<td style="text-align:left"><em>0,83 MB (L2/local)</em></td>
+<td style="text-align:left"><strong>Altavoz inteligente Google Home.</strong> OUI Google; anuncio mDNS autoritativo <code>_googlecast</code> / <code>_googlezone</code> de altavoz y grupo Cast; sondeo LAN UDP <code>9478</code> y <code>9999</code> cada <code>60 s</code>; puertos Cast <code>8009</code>/<code>32226</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>nest-hub</code></strong></td>
+<td style="text-align:left"><code>dc:e5:5b:73:e1:4a</code></td>
+<td style="text-align:left">Google, Inc.</td>
+<td style="text-align:left"><code>192.168.1.132</code></td>
+<td style="text-align:left">No (<em>lease</em> previo)</td>
+<td style="text-align:left"><em>0,69 MB (L2/local)</em></td>
+<td style="text-align:left"><strong>Google Nest Hub (Fuchsia OS).</strong> OUI Google; anuncio mDNS autoritativo <code>_googlecast</code> sobre Fuchsia OS y servicios Thread Border Router (<code>_meshcop</code>, <code>_trel</code>); sondeo LAN UDP <code>9478</code>/<code>9999</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>chromecast-bedroom</code></strong></td>
+<td style="text-align:left"><code>3a:75:6a:63:70:c7</code></td>
+<td style="text-align:left">Aleatoria (Admin. local)</td>
+<td style="text-align:left"><code>192.168.1.130</code></td>
+<td style="text-align:left">No (<em>lease</em> previo)</td>
+<td style="text-align:left"><em>0,57 MB (L2/local)</em></td>
+<td style="text-align:left"><strong>Google Chromecast HD.</strong> Anuncio mDNS autoritativo <code>_googlecast</code> con etiqueta de estancia y descubrimiento local de Spotify Connect (<code>UDP 57621</code>).</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>speaker-echo</code></strong></td>
+<td style="text-align:left"><code>0c:dc:91:86:7c:bf</code></td>
+<td style="text-align:left">Amazon Technologies</td>
+<td style="text-align:left"><code>192.168.1.131</code></td>
+<td style="text-align:left">No (<em>lease</em> previo)</td>
+<td style="text-align:left"><em>0,07 MB (L2/parcial)</em></td>
+<td style="text-align:left"><strong>Altavoz Amazon Echo (Alexa).</strong> OUI Amazon; HTTP <code>acsechocaptiveportal.com</code>; TLS <code>avs-alexa-14-na.amazon.com</code>, <code>api.amazon.com</code>; mDNS <code>_matterc</code>, <code>_spotify-connect</code>; DNS directo a <code>8.8.8.8</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><em>Excluido: <code>capture-laptop</code></em></td>
+<td style="text-align:left"><code>cc:28:aa:da:e6:f0</code></td>
+<td style="text-align:left">ASUSTek Computer</td>
+<td style="text-align:left"><code>192.168.1.145</code> + IPv6</td>
+<td style="text-align:left">Pasarela</td>
+<td style="text-align:left"><em>13,01 MB (fuga IPv6)</em></td>
+<td style="text-align:left"><strong>Equipo de captura (torre con placa base ASUS, Ubuntu 24.04 Live).</strong> Excluido según advertencia de la Sección 9.2 (aparece con respuestas DNS y tráfico IPv6 de navegador/comprobaciones de Ubuntu).</td>
+</tr>
+<tr>
+<td style="text-align:left"><em>Excluido: <code>isp-router</code></em></td>
+<td style="text-align:left"><code>d8:e8:44:b3:f0:30</code></td>
+<td style="text-align:left">ZTE Corporation</td>
+<td style="text-align:left"><code>192.168.1.1</code> / <code>fe80::1</code></td>
+<td style="text-align:left">Superior</td>
+<td style="text-align:left"><em>0,04 MB (RA/NDP)</em></td>
+<td style="text-align:left"><strong>Router ZTE de Digi Spain.</strong> Pasarela IPv4 superior y servidor IPv6 SLAAC/RDNSS.</td>
+</tr>
+</tbody></table>
+<p><em>Nota: <code>iot-tuya-1</code> transmitió adicionalmente <code>0,483 MB</code> de difusiones LAN UDP <code>6667</code> con su dirección anterior (<code>192.168.1.137</code>) antes de renovar </em>lease<em> a las <code>10:52 UTC</code>.</em></p>
+<figure><img src="figures/fig1_traffic_by_device.png" alt="Tráfico por dispositivo DHCP y distorsión por proxy MAC L2 del RE505X"/><figcaption>Tráfico por dispositivo DHCP y distorsión por proxy MAC L2 del RE505X</figcaption></figure>
+<figure><img src="figures/fig2_hourly_activity.png" alt="Distribución horaria del tráfico por dispositivo DHCP"/><figcaption>Distribución horaria del tráfico por dispositivo DHCP</figcaption></figure>
+<h3>4.2 Perfiles de Comportamiento por Dispositivo</h3>
+<ol>
+<li><strong><code>pc-1</code> (<code>192.168.1.188</code>, Intel Corporate — PC/Portátil Windows Lenovo)</strong><br/>&bull; <strong>Volumen y horario:</strong> Mayor consumidor IPv4 con <strong>109,76 MB</strong> (<code>7,19 MB</code> subida / <code>102,56 MB</code> bajada, <code>535</code> conexiones), concentrados en una única ventana matutina de 24 minutos (<strong><code>06:10–06:34 UTC</code> / <code>07:10–07:34 CET</code></strong>).<br/>&bull; <strong>Categorías de destino (DuckDB <code>B4</code>):</strong> Actualizaciones de SO y seguridad (<strong>59,28 MB</strong>, 54% — Windows Delivery Optimization, actualizaciones de fabricante Lenovo, parche delta de Windows Defender), Universidad / Educación (<strong>34,07 MB</strong>, 31%), Productividad y nube de fabricantes (<strong>9,57 MB</strong>, 9% — Microsoft, Adobe, Autodesk), Videojuegos y GPU (<strong>6,09 MB</strong>, 6% — Overwolf, NVIDIA), Publicidad y telemetría (<strong>0,24 MB</strong>).<br/>&bull; <strong>Nota de seguridad:</strong> Ejecuta un entorno <strong>Java 1.8.0_281</strong> obsoleto (<code>software.log</code> y alerta de Suricata) y descarga parches de Windows Defender sobre HTTP puerto 80 sin cifrar (binario PE firmado digitalmente, analizado en la Sección 6).</li>
+<li><strong><code>phone-1</code> (<code>192.168.1.237</code>, Apple, Inc. — iPhone)</strong><br/>&bull; <strong>Volumen y horario:</strong> Segundo mayor consumidor con <strong>80,41 MB</strong> (<code>4,05 MB</code> subida / <code>76,36 MB</code> bajada, <code>974</code> conexiones). Prácticamente inactivo de madrugada (<code>0,003 MB</code> entre <code>02:48</code> y <code>04:00 UTC</code>), con actividad a primera hora (<strong><code>06:00 UTC</code> / <code>07:00 CET</code></strong>: <code>14,44 MB</code>) y a media mañana (<strong><code>10:00–12:00 UTC</code> / <code>11:00–13:00 CET</code></strong>: <code>65,97 MB</code>).<br/>&bull; <strong>Categorías de destino (<code>B4</code>):</strong> Streaming de vídeo y audio (<strong>57,14 MB</strong>, 71%), Universidad / Educación (<strong>8,83 MB</strong>, 11%), Redes sociales y mensajería (<strong>7,27 MB</strong>, 9%), Envío local mediante Google Cast TLS (<strong>4,84 MB</strong>, 6% — <code>451</code> conexiones hacia <code>tv-living-room</code> y <code>speaker-google-home</code>), Servicios de sistema Apple e iCloud (<strong>1,50 MB</strong>, 2%), Publicidad y telemetría (<strong>0,14 MB</strong>).<br/>&bull; <strong>Nota de privacidad/seguridad:</strong> Emplea Apple iCloud Private Relay (<code>mask.icloud.com</code>) y descubrimiento DDR (<code>_dns.resolver.arpa</code>); el <code>73%</code> (<code>58,31 MB</code>) de su tráfico llegó con la MAC de <code>extender-1</code> al estar asociado al repetidor Wi-Fi.</li>
+<li><strong><code>laptop-1</code> (<code>192.168.1.174</code>, GSD Viet Nam Tech. — Portátil Windows)</strong><br/>&bull; <strong>Volumen y horario:</strong> <strong>11,50 MB</strong> (<code>0,03 MB</code> subida / <code>11,47 MB</code> bajada, <code>34</code> conexiones), registrados <strong>exclusivamente de madrugada</strong> en dos breves despertares automáticos a las <strong><code>02:54 UTC</code> (<code>03:54 CET</code>, <code>11,43 MB</code>)</strong> y <strong><code>03:50 UTC</code> (<code>04:50 CET</code>, <code>0,08 MB</code>)</strong>.<br/>&bull; <strong>Categorías de destino (<code>B4</code>):</strong> Actualizaciones de SO y seguridad (<strong>11,41 MB</strong>, 99,2% — actualización de definiciones de antivirus McAfee), Videojuegos (<strong>0,07 MB</strong> — comprobación del cliente Steam), Productividad/conectividad de SO (<strong>0,02 MB</strong> — Microsoft NCSI y telemetría).</li>
+<li><strong><code>phone-2</code> (<code>192.168.1.180</code>, MAC aleatoria — Apple iPhone)</strong><br/>&bull; <strong>Volumen y horario:</strong> <strong>7,19 MB</strong> (<code>0,67 MB</code> subida / <code>6,52 MB</code> bajada, <code>110</code> conexiones), activo únicamente en una ventana matutina (<strong><code>06:00–06:42 UTC</code> / <code>07:00–07:42 CET</code></strong>).<br/>&bull; <strong>Categorías de destino (<code>B4</code>):</strong> Redes sociales y mensajería (<strong>4,69 MB</strong>, 65%), Otros servicios web y aplicaciones (<strong>1,71 MB</strong>, 24%), Servicios de sistema Apple e iCloud (<strong>0,51 MB</strong>, 7%), Streaming de vídeo (<strong>0,10 MB</strong>), Actualizaciones de SO (<strong>0,09 MB</strong>), Publicidad y telemetría (<strong>0,04 MB</strong>).<br/>&bull; <strong>Nota de privacidad:</strong> Utiliza <strong>Dirección Wi-Fi privada</strong> de iOS (MAC aleatoria <code>5e:b1:a0:de:9a:e8</code>) y envió <strong>cero</strong> consultas DNS IPv4 al puerto 53 (<code>44</code> SNIs TLS/QUIC únicos resueltos íntegramente por IPv6 RDNSS).</li>
+<li><strong><code>extender-1</code> (<code>192.168.1.236</code> / <code>.143</code>, TP-Link RE505X — Repetidor Wi-Fi 6)</strong><br/>&bull; <strong>Volumen y horario:</strong> <strong>3,25 MB</strong> (<code>2.076</code> conexiones como <code>.236</code> entre <code>04:34</code> y <code>12:36 UTC</code>, más <code>454</code> conexiones como <code>.143</code> entre <code>02:47</code> y <code>04:34 UTC</code>), operativo las 24 horas.<br/>&bull; <strong>Comportamiento:</strong> No realizó <strong>ninguna conexión propia hacia Internet</strong> (<code>0</code> DNS, <code>0</code> TLS, <code>0</code> HTTP). Todo su tráfico propio se compone de <strong>(a)</strong> <em>keepalives</em> ICMP Echo continuos hacia su puerta de enlace (<code>192.168.1.145</code>, <code>3,225 MB</code> durante <code>28.904 s</code>), <strong>(b)</strong> difusiones del <em>TP-Link Discovery Protocol</em> (<code>UDP 20002 → 192.168.1.255</code>) cada <code>14,18 s</code> y <strong>(c)</strong> renovaciones DHCP cada <code>15 min</code> (<code>900 s</code>). Además actuó como proxy MAC en Capa 2 para clientes inalámbricos, atribuyendo <code>110,25 MB</code> de 11 IPs distintas a su MAC <code>e4:43:cf:fa:d7:6c</code>.</li>
+<li><strong><code>iot-tuya-1</code> (<code>192.168.1.182</code> / <code>.137</code>, Tuya Smart Inc. — Bombilla inteligente IoT)</strong><br/>&bull; <strong>Volumen y horario:</strong> <strong>0,022 MB</strong> (<code>19</code> conexiones como <code>.182</code> entre <code>10:52</code> y <code>12:35 UTC</code>), más <code>0,483 MB</code> en difusiones LAN UDP <code>6667</code> como <code>.137</code> durante la noche.<br/>&bull; <strong>Servidores del dispositivo y comportamiento:</strong> Pila IoT solo IPv4 (<code>100%</code> de su DNS pasó por el equipo de captura). Resolvió <code>m3-eu.lifeaiot.com</code> (AWS Fráncfort, <strong>MQTTS TCP/8883</strong>) y <code>a3-eu.lifeaiot.com</code> (<strong>HTTPS TCP/443</strong>) para control domótico en la nube, además de difusiones locales Tuya (<code>UDP 6667 → 255.255.255.255</code>). <strong>Detalle destacable:</strong> sus 10 conexiones TLS 1.2 <strong>omitieron la extensión SNI</strong> (<code>server_name = NULL</code>), de modo que el registro DNS fue la única vía para conocer sus dominios destino.</li>
+<li><strong><code>bulb-1</code> (<code>192.168.1.205</code>, TP-Link Tapo L530 — Bombilla inteligente Wi-Fi)</strong><br/>&bull; <strong>Volumen y horario:</strong> <strong>0,019 MB</strong> (<code>8</code> conexiones), activa brevemente entre <strong><code>07:39</code> y <code>07:45 UTC</code> (<code>08:39–08:45 CET</code>)</strong> al encenderse por la mañana.<br/>&bull; <strong>Servidores del dispositivo y comportamiento:</strong> Pila IoT solo IPv4 (<code>100%</code> de su DNS pasó por el equipo de captura). Sincronizó reloj contra <code>pool.ntp.org</code> (<code>UDP 123</code>) y contactó con la nube europea de TP-Link (<code>security.iot.i.tplinknbu.com</code> y <code>euw1-device-cloudgateway.iot.i.tplinknbu.com</code> en TCP/443). Generó dos avisos <code>SSL::Invalid_Server_Cert</code> en Zeek porque TP-Link firma sus servidores IoT con una <strong>CA interna privada</strong> (<code>CN=TP-LINK CA P1, DC=tp-link, DC=com, DC=cn</code>) fijada en el firmware de la bombilla.</li>
+<li><strong>Dispositivos domóticos sin <em>lease</em> DHCP observados localmente (<code>.128</code>, <code>.130</code>, <code>.131</code>, <code>.132</code>, <code>.134</code>)</strong><br/>&bull; Sin llegar a renovar <em>lease</em> en el equipo de captura, la escucha pasiva de tramas L2/mDNS/SSDP/UDP permitió identificar un ecosistema domótico completo: una <strong>Smart TV TCL Android TV</strong> (<code>192.168.1.128</code>, con difusiones continuas en <code>UDP 6537</code>), un <strong>Google Chromecast HD</strong> (<code>192.168.1.130</code>), un <strong>Google Nest Hub</strong> con Fuchsia OS y rol de <em>Thread Border Router</em> (<code>192.168.1.132</code>), un <strong>altavoz Google Home</strong> (<code>192.168.1.134</code>, sondeando la LAN cada <code>60 s</code> por <code>UDP 9478</code> y <code>9999</code> para descubrir bombillas/enchufes inteligentes) y un <strong>Amazon Echo</strong> (<code>192.168.1.131</code>, contactando con <code>avs-alexa-14-na.amazon.com</code>, <code>api.amazon.com</code>, <code>acsechocaptiveportal.com</code> y consultando DNS fijo <code>8.8.8.8</code>).</li>
+</ol>
+<h3>4.3 Verificación Cruzada con NetworkMiner</h3>
+<p>Además del análisis SQL en DuckDB, se cargó el fichero <code>home-00.pcap</code> (<code>269,2 MB</code>) en <strong>NetworkMiner 3.2</strong> (pestaña <em>Hosts</em>, ordenada de forma ascendente por dirección IP; Figura 5) para contrastar de manera independiente el inventario, los fabricantes OUI, la huella de sistema operativo (<em>OS fingerprinting</em>) y las sesiones reconstruidas (<code>570</code> hosts totales entre internos y externos, <code>1.521</code> sesiones, <code>767</code> ficheros/certificados y <code>131.295</code> registros DNS/mDNS).</p>
+<figure><img src="figures/fig5_nm_hosts.png" alt="Vista de hosts locales en NetworkMiner 3.2 sobre home-00.pcap con nombres personales anonimizados"/><figcaption>Vista de hosts locales en NetworkMiner 3.2 sobre home-00.pcap con nombres personales anonimizados</figcaption></figure>
+<p>La inspección visual de la Figura 5 confirma cuatro aspectos clave de nuestro análisis en DuckDB:</p>
+<ul>
+<li><strong>Corroboración del <em>OS fingerprinting</em>:</strong> NetworkMiner clasifica correctamente <code>pc-1</code> (<code>.188</code>) y <code>laptop-1</code> (<code>.174</code> / <code>.149</code>) como <strong>Windows</strong>, <code>extender-1</code> (<code>.143</code> / <code>.236</code>, <code>RE505X</code>) como <strong>Linux</strong> (firmware embebido), <code>phone-1</code> (<code>.237</code>) como <strong>Apple_iOS</strong>, y las bombillas IoT <code>iot-tuya-1</code> (<code>.182</code>, <code>wlan0</code>) y <code>bulb-1</code> (<code>.205</code>, <code>L530</code>) como <strong>Other</strong> (pilas embebidas RTOS). De forma ilustrativa, <code>phone-2</code> (<code>.180</code>, <code>[iPhone]</code>) aparece inferido como <strong>MacOS</strong>, un falso positivo clásico del <em>fingerprinting</em> pasivo porque iOS y macOS comparten la pila TCP/IP Darwin/XNU.</li>
+<li><strong>Evidencia visual de cambios de IP y reutilización:</strong> Aparecen listadas las direcciones antiguas observadas en <code>DHCPNAK</code> y difusiones previas (<code>.135</code>, <code>.136</code>, <code>.137</code>, <code>.143</code>, <code>.149</code>), así como toda la secuencia de rechazos <code>DHCPDECLINE</code> de <code>phone-1</code> (<code>.231</code>–<code>.237</code>). En <code>192.168.1.236</code> coexisten además el intento previo de <code>phone-1</code> (anonimizado) y <code>[RE505X] (Linux)</code>, ilustrando directamente la reutilización de direcciones analizada en la Pregunta 5.1.</li>
+<li><strong>Confirmación de los 5 equipos domóticos sin <em>lease</em>:</strong> Se aprecian sus perfiles locales en <code>.128</code> (<code>[Android.local]</code>, Smart TV TCL), <code>.130</code> (Chromecast HD Android), <code>.131</code> (<code>[none.local]</code>, Amazon Echo), <code>.132</code> (Google Nest Hub sobre Fuchsia OS) y <code>.134</code> (Google Home).</li>
+<li><strong>Verificación de la advertencia de la Sección 9.2 (<code>192.168.1.145</code>):</strong> La entrada del equipo de captura acumula nombres de otros equipos por haber respondido a sus consultas DNS y solicitudes DHCP (anonimizados en la captura), confirmando que debe excluirse del inventario de dispositivos domésticos y que toda asignación de nombres debe contrastarse contra la vista <code>devices</code> de <code>dnsmasq.log</code>.</li>
+</ul>
+<p>Como ejemplo de perfil expandido en detalle, la Figura 6 muestra la ficha completa de <strong><code>bulb-1</code></strong> (<code>192.168.1.205</code>, <code>L530</code>) en NetworkMiner:</p>
+<figure><img src="figures/fig6_nm_bulb.png" alt="Perfil expandido de bulb-1 (TP-Link Tapo L530, 192.168.1.205) en NetworkMiner 3.2"/><figcaption>Perfil expandido de bulb-1 (TP-Link Tapo L530, 192.168.1.205) en NetworkMiner 3.2</figcaption></figure>
+<p>Este perfil ilustra perfectamente el valor de cruzar múltiples evidencias frente a una única firma automática:</p>
+<ul>
+<li><strong>Identidad y conectividad confirmadas:</strong> Fabricante OUI <code>TP-Link Systems Inc</code> (<code>MAC Age: 2024-01-17</code>), hostname <code>L530</code>, puerta de enlace <code>192.168.1.145</code>, <code>TTL = 255</code> (típico de pilas IoT embebidas a 0 saltos), <code>0</code> puertos TCP abiertos y <code>0</code> sesiones entrantes. Además, NetworkMiner asocia la misma MAC (<code>d8:44:89:5c:80:bd</code>) con su IP anterior <code>192.168.1.80</code> (solicitada antes de obtener <code>.205</code>).</li>
+<li><strong>Coincidencia exacta de tráfico y destinos con DuckDB:</strong> <code>38</code> paquetes enviados (<code>9.492 B</code>) y <code>47</code> recibidos (<code>13.881 B</code>), <code>2</code> sesiones salientes TLS 1.2 (<code>JA4: t12d270700_a39223101a3f_7b0ba9b4cf08</code>) hacia la infraestructura europea de TP-Link en AWS Irlanda (<code>euw1-device-cloudgateway.iot.i.tplinknbu.com</code> en <code>34.250.65.18:443</code> y <code>security.iot.i.tplinknbu.com</code> en <code>108.132.126.28:443</code>), y exactamente los mismos <code>3</code> dominios DNS resueltos (<code>security.iot.i.tplinknbu.com</code>, <code>pool.ntp.org</code> y <code>euw1-device-cloudgateway.iot.i.tplinknbu.com</code>).</li>
+<li><strong>Limitación del <em>fingerprinting</em> automático aislado:</strong> La firma <em>Satori DHCP</em> clasifica erróneamente la bombilla como <code>Eye-Fi Wireless Memory Card</code> porque los dispositivos IoT embebidos suelen compartir listas mínimas de opciones DHCP; solo la triangulación con el OUI de TP-Link, el hostname <code>L530</code> y los servidores cloud <code>*.tplinknbu.com</code> permite identificarla con certeza.</li>
+</ul>
+<h3>4.4 Análisis de Alertas de Suricata</h3>
+<p>Suricata 7.0.3 (<em>Emerging Threats Open</em>) generó <strong>32 alertas</strong> repartidas en <strong>10 firmas</strong> (<code>home-queries.sql</code> consulta <code>A5</code>). La Tabla 2 resume cada firma y evalúa si supone un riesgo real.</p>
+<table><thead><tr>
+<th style="text-align:right">N.º</th>
+<th style="text-align:right">Sev</th>
+<th style="text-align:left">Firma de Suricata</th>
+<th style="text-align:left">Flujo(s)</th>
+<th style="text-align:left">Significado y Evaluación de Riesgo</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:right"><strong>14</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>SURICATA STREAM Packet with invalid timestamp</code></td>
+<td style="text-align:left"><code>phone-1 → tv-living-room:8009</code> (4), <code>speaker-google-home:8009</code> (3), <code>:32226</code> (7)</td>
+<td style="text-align:left"><strong>Artefacto benigno de captura.</strong> Tráfico local Google Cast TLS reenviado por <code>enp3s0</code> sin NAT generó paquetes duplicados con marcas temporales TCP desajustadas. No es un ataque.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>6</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>ET INFO Microsoft Connection Test</code></td>
+<td style="text-align:left"><code>pc-1</code> (4), <code>laptop-1</code> (2) → Akamai/MS HTTP <code>:80</code></td>
+<td style="text-align:left"><strong>Comportamiento benigno del SO.</strong> Sonda estándar Windows NCSI (<code>www.msftconnecttest.com</code>) al conectarse al Wi-Fi.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>3</strong></td>
+<td style="text-align:right">2</td>
+<td style="text-align:left"><code>ET HUNTING Observed AutoDesk Domain in TLS SNI (api.autodesk.com)</code></td>
+<td style="text-align:left"><code>pc-1 → 34.160.78.217:443</code></td>
+<td style="text-align:left"><strong>Benigno (software instalado).</strong> Servicio legítimo de licenciamiento de Autodesk en <code>pc-1</code>; etiquetado como <code>HUNTING</code> solo por monitorizar APIs cloud.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>2</strong></td>
+<td style="text-align:right">2</td>
+<td style="text-align:left"><code>ET INFO Vulnerable Java Version 1.8.x Detected</code></td>
+<td style="text-align:left"><code>pc-1 → 23.11.41.157:80</code> (<code>ocsp.digicert.com</code>)</td>
+<td style="text-align:left"><strong>Hallazgo real de higiene (Riesgo medio).</strong> No es un ataque activo (son 4 comprobaciones OCSP legítimas a DigiCert), <strong>pero</strong> demuestra que <code>pc-1</code> mantiene instalado <strong>Java <code>1.8.0_281</code></strong> (enero de 2021, sin parches de seguridad de los últimos 5 años). <strong>Recomendación:</strong> actualizar o desinstalar JRE 8 en <code>pc-1</code>.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>2</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>ET INFO External IP Address Lookup Domain (ipify.org) in TLS SNI</code></td>
+<td style="text-align:left"><code>phone-1 → 104.26.12.205:443</code></td>
+<td style="text-align:left"><strong>Benigno.</strong> Consulta habitual de IP pública por SDKs móviles (<code>api.ipify.org</code>); monitorizada porque cierto malware también consulta la IP externa.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>1</strong></td>
+<td style="text-align:right">1</td>
+<td style="text-align:left"><code>ET USER_AGENTS Steam HTTP Client User-Agent</code></td>
+<td style="text-align:left"><code>laptop-1 → 2.20.71.216:80</code> (<code>steamconnecttest.com</code>)</td>
+<td style="text-align:left"><strong>Benigno en red doméstica.</strong> La prioridad 1 (<code>Corporate Privacy Violation</code>) está pensada para políticas corporativas, no domésticas; comprobación normal de Steam.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>1</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>ET INFO Packed Executable Download</code></td>
+<td style="text-align:left"><code>5.188.126.61:80 → pc-1:55233</code></td>
+<td style="text-align:left"><strong>Benigno (verificado hasta los paquetes en la Sección 6).</strong> Parche delta legítimo y firmado de Windows Defender (<code>am_delta_patch_1.465.39.0_...exe</code>) descargado vía Microsoft Delivery Optimization sobre HTTP.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>1</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>ET INFO STUN Binding Request On Non-Standard High Port</code></td>
+<td style="text-align:left"><code>phone-1 → 74.125.250.129:19302</code></td>
+<td style="text-align:left"><strong>Benigno.</strong> Servidor STUN oficial de Google (<code>stun.l.google.com:19302</code>) usado para atravesar NAT en llamadas/aplicaciones WebRTC.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>1</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>SURICATA STREAM CLOSEWAIT FIN out of window</code></td>
+<td style="text-align:left"><code>phone-2 → 23.211.15.138:443</code></td>
+<td style="text-align:left"><strong>Artefacto TCP benigno.</strong> Paquete FIN ligeramente fuera de ventana al cerrar conexión sobre Wi-Fi.</td>
+</tr>
+<tr>
+<td style="text-align:right"><strong>1</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>SURICATA STREAM excessive retransmissions</code></td>
+<td style="text-align:left"><code>phone-1 → 71.18.240.1:443</code></td>
+<td style="text-align:left"><strong>Artefacto Wi-Fi benigno.</strong> Retransmisiones habituales por pérdida inalámbrica (posible itinerancia entre router y <code>RE505X</code>).</td>
+</tr>
+</tbody></table>
+<p><strong>Veredicto global:</strong> <strong>Ningún indicio de malware ni compromiso.</strong> El único hallazgo de seguridad accionable es la presencia de <strong>Java 1.8.0_281</strong> obsoleto expuesto en la cabecera HTTP <code>User-Agent</code> en <code>pc-1</code>, junto con la descarga en HTTP plano de actualizaciones de Windows (mitigada por firma criptográfica Authenticode).</p>
+<hr/>
+<h2>5. Hallazgos en Profundidad (Parte 6 — Nivel Standard)</h2>
+<h3>5.1 Actividad Nocturna (02:47–06:00 UTC / 03:47–07:00 CET)</h3>
+<p>El análisis de la franja nocturna mientras todos los residentes dormían (<code>home-queries.sql</code> consultas <code>C1</code> y <code>C2</code>) reveló cuatro tipos de actividad desatendida:</p>
+<ol>
+<li><strong>Despertar nocturno automático de un portátil Windows (<code>laptop-1</code>, <code>11,50 MB</code>):</strong> Sin intervención humana, <code>laptop-1</code> (<code>192.168.1.174</code>) despertó de suspensión dos veces: a las <strong><code>03:54 CET</code></strong> (<code>02:54 UTC</code>) y a las <strong><code>04:50 CET</code></strong> (<code>03:50 UTC</code>). En el primer despertar realizó comprobación Windows NCSI, envió telemetría a Microsoft (<code>v10.events.data.microsoft.com</code>, <code>settings-win.data.microsoft.com</code>) y descargó <strong><code>11,40 MB</code></strong> de definiciones antivirus desde <code>download.mcafee.com</code>. En el segundo, el cliente Steam en segundo plano contactó con <code>steamconnecttest.com</code>, <code>api.steampowered.com</code> y servidores de Valve en Madrid y Fráncfort (<code>cmp1-mad1.steamserver.net</code>, <code>cmp2-fra2.steamserver.net</code>) comprobando actualizaciones (<code>0,08 MB</code>). Corresponde a mantenimiento programado bajo <strong>Windows Modern Standby</strong>.</li>
+<li><strong><em>Keepalives</em> continuos de infraestructura (<code>extender-1</code>, <code>3,23 MB</code>):</strong> Tras renovar su <em>lease</em> a las <code>05:34 CET</code> (<code>04:34 UTC</code>), el repetidor TP-Link <code>RE505X</code> inició un ping ICMP continuo a la pasarela (<code>192.168.1.145</code>) para verificar conectividad superior, además de sus difusiones TDP UDP <code>20002</code> cada <code>14,18 s</code>.</li>
+<li><strong>Ruido LAN constante de domótica en reposo (~<code>4,6 MB</code> en difusiones locales):</strong> Incluso inactivos, los equipos inteligentes anunciaron su presencia y sondearon la LAN continuamente: <code>tv-living-room</code> emitió <code>2,86 MB</code> por UDP <code>6537</code>, <code>iot-tuya-1</code> (aún en <code>.137</code>) emitió <code>0,48 MB</code> por UDP <code>6667</code> y los tres equipos Google Cast (<code>.130</code>, <code>.132</code>, <code>.134</code>) generaron tráfico constante mDNS y UDP <code>9478</code>/<code>9999</code> (<code>~0,20–0,27 MB</code> cada uno).</li>
+<li><strong>Teléfono en reposo (<code>phone-1</code>, <code>0,003 MB</code>) y fuga IPv6 del equipo de captura (<code>4,69 MB</code>):</strong> <code>phone-1</code> permaneció prácticamente en silencio en IPv4 durante la madrugada (<code>12</code> paquetes DHCP/DNS, <code>0,003 MB</code>), mientras que el navegador abierto y las comprobaciones de Ubuntu en el equipo de captura generaron <code>4,69 MB</code> sobre IPv6 (excluidos de los totales del hogar).</li>
+</ol>
+<h3>5.2 Nombres — DNS frente a SNI TLS/QUIC (y el Hallazgo IPv6 RDNSS)</h3>
+<p>La comparación entre consultas DNS estándar (<code>dns.log</code>, puerto 53) y nombres de servidor TLS/QUIC (<code>ssl.log</code> y <code>quic.log</code>, consulta DuckDB <code>C3</code>) mostró una asimetría muy marcada (Figura 3):</p>
+<table><thead><tr>
+<th style="text-align:left">Dispositivo</th>
+<th style="text-align:left">Pila de red</th>
+<th style="text-align:right">SNIs TLS/QUIC únicos</th>
+<th style="text-align:right">Consultas DNS IPv4 (53) únicas</th>
+<th style="text-align:right">SNIs nunca pedidos por DNS IPv4</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>phone-1</code> (<code>.237</code>)</td>
+<td style="text-align:left">Doble pila (iOS)</td>
+<td style="text-align:right"><strong>114</strong></td>
+<td style="text-align:right">13</td>
+<td style="text-align:right"><strong>111</strong> (97,4%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>pc-1</code> (<code>.188</code>)</td>
+<td style="text-align:left">Doble pila (Win)</td>
+<td style="text-align:right"><strong>84</strong></td>
+<td style="text-align:right">2</td>
+<td style="text-align:right"><strong>83</strong> (98,8%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-2</code> (<code>.180</code>)</td>
+<td style="text-align:left">Doble pila (iOS)</td>
+<td style="text-align:right"><strong>44</strong></td>
+<td style="text-align:right">0</td>
+<td style="text-align:right"><strong>44</strong> (100,0%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>laptop-1</code> (<code>.174</code>)</td>
+<td style="text-align:left">Doble pila (Win)</td>
+<td style="text-align:right"><strong>9</strong></td>
+<td style="text-align:right">5</td>
+<td style="text-align:right"><strong>6</strong> (66,7%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>bulb-1</code> (<code>.205</code>)</td>
+<td style="text-align:left">IoT solo IPv4</td>
+<td style="text-align:right"><strong>2</strong></td>
+<td style="text-align:right">3</td>
+<td style="text-align:right"><strong>0</strong> (0,0%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>iot-tuya-1</code> (<code>.182</code>)</td>
+<td style="text-align:left">IoT solo IPv4</td>
+<td style="text-align:right"><strong>0</strong> <em>(sin SNI)</em></td>
+<td style="text-align:right">2</td>
+<td style="text-align:right"><strong>0</strong> (0,0%)</td>
+</tr>
+</tbody></table>
+<figure><img src="figures/fig3_dns_vs_sni.png" alt="Brecha de visibilidad DNS: SNIs TLS/QUIC frente a consultas DNS IPv4"/><figcaption>Brecha de visibilidad DNS: SNIs TLS/QUIC frente a consultas DNS IPv4</figcaption></figure>
+<p><strong>Explicación de la causa raíz (verificada en <code>home-00.pcap</code> y <code>home-queries.sql</code> <code>C4</code>/<code>C5</code>):</strong></p>
+<ol>
+<li><strong>Bypass mediante IPv6 RDNSS (causa principal):</strong> Inicialmente, observar un 97–100% de SNIs sin consulta DNS previa en puerto 53 sugería uso masivo de DoH. Sin embargo, la consulta <code>C4</code> encontró <strong>cero conexiones DoT (puerto 853)</strong> y <strong>cero conexiones a resolvedores DoH estándar</strong> (<code>1.1.1.1</code>, <code>8.8.8.8</code>, <code>dns.google</code>, <code>cloudflare-dns.com</code>). Al inspeccionar el <strong>paquete <code>#135</code></strong> de <code>home-00.pcap</code> apareció la causa real: el router del ISP (<code>fe80::1</code>) emitió <strong>ICMPv6 Router Advertisements con Opción 25 (RDNSS, RFC 8106)</strong> anunciando <code>2a0c:5a80:0:2::1</code>, <code>2a0c:5a84:0:2::1</code> y <code>fe80::1</code>. Los sistemas operativos modernos de doble pila (Windows e iOS) prefirieron esos servidores DNS IPv6 —enviando las consultas directamente al router por IPv6— y encaminaron después las conexiones TLS/QUIC IPv4 a través del equipo de captura.</li>
+<li><strong>Demostración por contraste (dispositivos IoT solo IPv4):</strong> Tanto <code>bulb-1</code> (<code>L530</code>) como <code>iot-tuya-1</code> (<code>wlan0</code>) carecen de pila IPv6, por lo que <strong>el 100% de sus consultas DNS</strong> pasaron por el servidor DNS IPv4 del equipo de captura (<code>192.168.1.145</code>). Además, <code>iot-tuya-1</code> ilustra el <strong>caso límite opuesto</strong>: consultó <code>m3-eu.lifeaiot.com</code> y <code>a3-eu.lifeaiot.com</code> por DNS IPv4 en claro, pero <strong>omitió el campo SNI</strong> en sus 10 handshakes TLS 1.2 (<code>C5</code>).</li>
+<li><strong>DNS seguro / Private Relay y DNS externo fijo:</strong> <code>phone-1</code> consultó <code>_dns.resolver.arpa</code> (RFC 9462 DDR) y <code>mask-api.icloud.com</code>, y abrió sesiones TLS hacia <code>mask.icloud.com</code> (<strong>Apple iCloud Private Relay</strong>). Por otro lado, <code>speaker-echo</code> (<code>10</code> consultas), <code>speaker-google-home</code> (<code>2</code>), <code>phone-1</code> (<code>1</code>) y <code>pc-1</code> (<code>1</code>) enviaron consultas esporádicas en claro al puerto 53 directamente hacia <strong>Google Public DNS</strong> (<code>8.8.8.8</code> / <code>8.8.4.4</code>) configurado de forma fija.</li>
+</ol>
+<h3>5.3 Ritmos — Conexiones Periódicas</h3>
+<p>Aplicando funciones ventana SQL (<code>LAG(ts) OVER (...)</code>, consultas DuckDB <code>C6</code> y <code>C7</code>), se identificaron varios ritmos automatizados de alta precisión (Figura 4):</p>
+<table><thead><tr>
+<th style="text-align:left">Dispositivo</th>
+<th style="text-align:left">Destino y Protocolo</th>
+<th style="text-align:right">Eventos</th>
+<th style="text-align:right">Mediana</th>
+<th style="text-align:right">Desv. típ.</th>
+<th style="text-align:right">Duración</th>
+<th style="text-align:left">Explicación</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><strong><code>extender-1</code></strong> (<code>.143</code> + <code>.236</code>)</td>
+<td style="text-align:left"><code>192.168.1.255:20002</code> (UDP)</td>
+<td style="text-align:right"><strong>2.492</strong></td>
+<td style="text-align:right"><strong>14,18 s</strong></td>
+<td style="text-align:right"><strong>0,02 s</strong></td>
+<td style="text-align:right">9,80 h</td>
+<td style="text-align:left"><strong>TP-Link Discovery Protocol (TDP).</strong> Difusión LAN fija de 326 bytes anunciando el RE505X a la app Tether y nodos OneMesh con <em>jitter</em> casi nulo (<code>14,15–14,32 s</code>).</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>speaker-google-home</code></strong> (<code>.134</code>)</td>
+<td style="text-align:left"><code>255.255.255.255:9478</code> y <code>:9999</code> (UDP)</td>
+<td style="text-align:right"><strong>441 / 399</strong></td>
+<td style="text-align:right"><strong>60,03 s</strong></td>
+<td style="text-align:right">31,4 s*</td>
+<td style="text-align:right">9,79 h</td>
+<td style="text-align:left"><strong>Sondeo local domótico.</strong> Google Home escanea la LAN cada 60 s buscando dispositivos TP-Link Kasa/Tapo (<code>9999</code>) y domótica/Matter (<code>9478</code>). (*La desviación refleja armónicos exactos de <code>120 s</code> cuando Zeek agrupa dos sondas consecutivas.)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>nest-hub</code></strong> (<code>.132</code>)</td>
+<td style="text-align:left"><code>255.255.255.255:9478</code> y <code>:9999</code> (UDP)</td>
+<td style="text-align:right"><strong>347 / 338</strong></td>
+<td style="text-align:right"><strong>60,09 s</strong></td>
+<td style="text-align:right">53,9 s*</td>
+<td style="text-align:right">9,78 h</td>
+<td style="text-align:left">Mismo bucle de descubrimiento domótico LAN cada 60 s que <code>speaker-google-home</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>extender-1</code></strong> (<code>.236</code>)</td>
+<td style="text-align:left"><code>192.168.1.145:67</code> (DHCP)</td>
+<td style="text-align:right"><strong>34</strong></td>
+<td style="text-align:right"><strong>902,1 s</strong></td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">8,02 h</td>
+<td style="text-align:left"><strong>Renovación T1 RFC 2131.</strong> Temporizador exacto de <code>15 minutos</code> (<code>900 s</code>) = 50% de la duración de 30 min configurada en <code>dnsmasq</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>capture-laptop</code></strong> (IPv6)</td>
+<td style="text-align:left"><code>accounts.google.com</code> (<code>443</code>), NTP (<code>123</code>)</td>
+<td style="text-align:right"><strong>58 / 36</strong></td>
+<td style="text-align:right"><strong>600,6 s / 2048,2 s</strong></td>
+<td style="text-align:right">0,3 s / 248 s</td>
+<td style="text-align:right">9,5 h</td>
+<td style="text-align:left">Refresco periódico de sesión en Firefox (<code>10 min</code> exactos) e intervalo máximo de <code>systemd-timesyncd</code> en Ubuntu (<code>2^11 = 2048 s</code>).</td>
+</tr>
+</tbody></table>
+<figure><img src="figures/fig4_rhythms.png" alt="Ritmos periódicos: difusión TDP de RE505X y sondeo LAN de Google Home"/><figcaption>Ritmos periódicos: difusión TDP de RE505X y sondeo LAN de Google Home</figcaption></figure>
+<hr/>
+<h2>6. Hallazgo Avanzado — Seguimiento de una Alerta hasta los Paquetes</h2>
+<p>Para verificar la alerta más llamativa —<strong><code>ET INFO Packed Executable Download</code></strong> (<code>5.188.126.61:80 → 192.168.1.188:55233</code> a las <code>06:10:50 UTC</code>)— se realizó un rastreo completo desde Suricata y cuatro logs de Zeek hasta los paquetes <code>#56004–#56025</code> de <code>home-00.pcap</code>.</p>
+<h3>Paso 1: Correlación de Metadatos en DuckDB (<code>home-queries.sql</code> consulta <code>D1</code>)</h3>
+<p>Cruzando <code>eve</code> → <code>conn</code> → <code>http</code> → <code>files</code> → <code>pe</code> mediante el UID <code>C4Piod3YRX7M7VnbI5</code> se obtuvo:</p>
+<ul>
+<li><strong>Petición HTTP:</strong> Dos peticiones <code>GET</code> contra <code>4.au.download.windowsupdate.com</code> sobre <code>/d/msdownload/update/software/defu/2026/12/am_delta_patch_1.465.39.0_511d468a71dacb789399b4efb441e3f6b0218b77.exe</code> con <code>User-Agent: Microsoft-Delivery-Optimization/10.0</code>, devolviendo <code>HTTP 206 Partial Content</code> (<code>2</code> bytes y después <code>1.048.576</code> bytes).</li>
+<li><strong>Metadatos del fichero y cabecera PE (<code>fuid = FUWYVf4MfJvzhXCiol</code>):</strong> <code>application/x-dosexec</code>, tamaño total <code>1.444.264</code> bytes, SHA-256 <code>f32424c94ead4e9dcdca6bd17265c7198129365b47e07fa3779d7e730be47b14</code>, <strong>ejecutable Windows 10 GUI de 64 bits (AMD64)</strong>, compilado el <code>14-12-2026 00:58:59 UTC</code> (solo 5 horas antes), con <strong><code>has_cert_table = true</code></strong> (firmado con Authenticode) y secciones estándar (<code>.text</code>, <code>.rdata</code>, <code>.data</code>, <code>.pdata</code>, <code>.rsrc</code>, <code>.reloc</code>).</li>
+<li><strong>Anomalía llamativa en <code>conn.log</code>:</strong> Zeek registró <code>orig_l2_addr = e4:43:cf:fa:d7:6c</code> (<strong>la MAC de <code>extender-1</code></strong>), pese a que <code>id.orig_h</code> era <code>192.168.1.188</code> (<code>pc-1</code>).</li>
+</ul>
+<h3>Paso 2: Qué Añaden los Paquetes en Bruto de <code>home-00.pcap</code></h3>
+<p>La inspección de los 783 paquetes de este flujo TCP (<code>home-00.pcap</code>, paquetes <code>#56004–#56025</code>, filtro Wireshark <code>ip.addr == 5.188.126.61 &amp;&amp; tcp.port == 55233</code>) aportó <strong>cuatro evidencias forenses invisibles en los resúmenes de Zeek y Suricata</strong>:</p>
+<ol>
+<li><strong>Por qué <code>response_body_len</code> fue de <code>2</code> bytes (Paquetes <code>#56010</code> y <code>#56014</code>):</strong> <code>pc-1</code> envió primero <code>Range: bytes=0-1</code> para comprobar soporte de descargas parciales; el servidor respondió <code>HTTP/1.1 206 Partial Content</code>, <code>Content-Range: bytes 0-1/1444264</code> y el cuerpo literal de 2 bytes <strong><code>MZ</code></strong> (firma mágica DOS/PE). Acto seguido (<code>#56017</code>) solicitó el primer bloque de 1 MiB (<code>Range: bytes=0-1048575</code>), cuya carga comenzó con la cabecera PE completa (<code>#56019</code>), disparando la firma de Suricata.</li>
+<li><strong>Cabeceras de caché CDN y trazabilidad de Microsoft (<code>#56014</code>, <code>#56019</code>):</strong> Las cabeceras HTTP completas expusieron el vector de correlación de Microsoft (<code>MS-CV: oyz1oSiTIEeO5yP5.1.1.3.2.6.2.1.1</code>) y cabeceras de borde CDN europeo (<code>Server: nginx</code>, <code>X-ID: md2-hw-edge-gc12</code> —nodo de Madrid—, <code>X-ID-SHIELD: fra8-hw-edge-gc12</code> —escudo de Fráncfort—, <code>X-CCC: ES</code>, <code>Cache: HIT</code>, <code>Last-Modified: Mon, 14 Dec 2026 02:43:52 GMT</code>). Esto explica <em>por qué</em> Microsoft distribuye parches delta de Defender sobre HTTP puerto 80: para permitir almacenamiento en cachés CDN/ISP, delegando la integridad en la <strong>firma criptográfica Authenticode</strong> en lugar de TLS.</li>
+<li><strong>Cambio de dirección MAC en mitad del handshake TCP (<code>#56004</code> vs <code>#56009</code>):</strong><br/>&bull; <code>pkt #56004</code> (<code>06:10:50.631 UTC</code>, <code>SYN</code>): MAC origen <strong><code>e4:43:cf:fa:d7:6c</code></strong> (<code>extender-1</code> RE505X).<br/>&bull; <code>pkt #56009</code> (<code>06:10:50.658 UTC</code>, <code>ACK</code>) y <code>pkt #56010</code> (<code>HTTP GET</code>): MAC origen <strong><code>54:8d:5a:15:0b:3a</code></strong> (tarjeta Intel real de <code>pc-1</code>). Dado que <code>mac-logging</code> en Zeek guarda únicamente la MAC del <strong>paquete SYN inicial</strong> como <code>orig_l2_addr</code>, esta prueba a nivel de paquete explica con exactitud por qué <code>43,51 MB</code> de <code>pc-1</code> y <code>58,31 MB</code> de <code>phone-1</code> aparecieron atribuidos al <code>RE505X</code> en <code>conn.log</code>.</li>
+<li><strong>Confirmación de falso positivo:</strong> La conjunción de cabeceras CDN, token <code>MS-CV</code>, tabla de certificados Authenticode y nomenclatura oficial de actualización delta confirma que la alerta corresponde a una <strong>actualización legítima</strong>, no a malware.</li>
+</ol>
+<hr/>
+<h2>7. Registro de Uso de IA (Sección 14)</h2>
+<p>Durante el análisis de la captura se empleó un asistente de IA como apoyo para redactar las consultas SQL de DuckDB, automatizar las gráficas en Python y estructurar el informe. Todas las hipótesis propuestas por el asistente fueron ejecutadas, auditadas y corregidas por el autor contrastándolas directamente con <code>home-00.pcap</code>, <code>dnsmasq.log</code>, los logs de Zeek/Suricata y NetworkMiner:</p>
+<table><thead><tr>
+<th style="text-align:left">#</th>
+<th style="text-align:left">Fase / Tarea abordada</th>
+<th style="text-align:left">Limitación o error en el planteamiento inicial</th>
+<th style="text-align:left">Verificación humana y corrección aplicada</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left"><strong>Construcción de la vista <code>devices</code> en SQL</strong></td>
+<td style="text-align:left">El borrador SQL generado por la IA extraía las concesiones desde <code>zeek/dhcp.log</code>, donde Zeek dejó vacío <code>assigned_addr</code> en el primer intercambio de <code>pc-1</code>, desplazando su hora de entrada de <code>06:10</code> a <code>06:26 UTC</code>.</td>
+<td style="text-align:left">Al contrastar las horas con <code>dnsmasq.log</code> y la actividad real en casa, detecté el desfase y pedí reescribir la vista <code>devices</code> leyendo directamente los <code>DHCPACK</code> de <code>dnsmasq.log</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left"><strong>Filtrado horario nocturno en DuckDB</strong></td>
+<td style="text-align:left">La función <code>to_timestamp(ts)</code> heredaba la zona horaria local de Windows (CET), provocando que el desplazamiento manual <code>+3600</code> mostrara UTC+2 y desajustara el filtro nocturno.</td>
+<td style="text-align:left">Al revisar las marcas temporales frente a los registros reales de encendido de equipos, identifiqué el problema de zona horaria y fijé <code>SET TimeZone = &#x27;UTC&#x27;;</code> al inicio de <code>home-queries.sql</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left"><strong>Clasificación de dominios en consulta B4 y C4</strong></td>
+<td style="text-align:left">La consulta sugerida con <code>SIMILAR TO</code> interpretaba <code>%</code> de forma literal en DuckDB, enviando todos los dominios a la categoría <code>Other</code> y ocultando <code>mask.icloud.com</code> en C4.</td>
+<td style="text-align:left">Tras revisar los resultados inesperados de la tabla de salida, sustituí <code>SIMILAR TO</code> por expresiones regulares estándar (<code>regexp_matches(domain, &#x27;...&#x27;)</code>) y volví a verificar los totales.</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left"><strong>Atribución de tráfico por MAC (<code>orig_l2_addr</code>)</strong></td>
+<td style="text-align:left">Agrupar el volumen por MAC origen asignaba falsamente <code>110,25 MB</code> al repetidor Wi-Fi TP-Link RE505X (<code>extender-1</code>).</td>
+<td style="text-align:left">Conociendo la topología física de la vivienda y observando 11 IPs distintas bajo su MAC (junto con los paquetes <code>#56004</code> vs. <code>#56009</code> en <code>home-00.pcap</code>), confirmé que actúa como <em>proxy</em> MAC en Capa 2 y reorienté el análisis agrupando por IP (cuantificando el <em>proxy</em> MAC en B2).</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left"><strong>Diagnóstico de ~250 SNIs sin DNS previo (puerto 53)</strong></td>
+<td style="text-align:left">La hipótesis inicial apuntaba a un uso masivo de DNS sobre HTTPS (DoH), pero la consulta C4 arrojó <code>0</code> conexiones a resolvedores DoH conocidos.</td>
+<td style="text-align:left">Inspeccioné manualmente <code>home-00.pcap</code> (paquete <code>#135</code>) y localicé anuncios ICMPv6 <em>Router Advertisement</em> con RDNSS del router Digi, demostrando que los clientes resolvían nombres por DNS IPv6 saltándose <code>dnsmasq</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left"><strong>Evaluación de alerta <code>ET INFO Packed Executable Download</code></strong></td>
+<td style="text-align:left">Evaluada de forma aislada, la alerta sobre <code>5.188.126.61:80</code> sugería una posible descarga maliciosa en <code>pc-1</code>.</td>
+<td style="text-align:left">Seguí manualmente el UID de sesión a través de <code>http.log</code>, <code>files.log</code>, <code>pe.log</code> y los paquetes <code>#56010–#56019</code> del <code>.pcap</code>, comprobando que se trataba de una actualización delta legítima y firmada de Windows Defender (<code>4.au.download.windowsupdate.com</code>).</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left"><strong>Auditoría de privacidad y anonimización (Regla 13)</strong></td>
+<td style="text-align:left">Los primeros borradores arrastraban nombres literales de host (<code>DESKTOP-NVTNDPK</code>) y etiquetas mDNS de estancias del hogar.</td>
+<td style="text-align:left">Revisé manualmente todas las tablas, gráficas, consultas SQL y capturas de NetworkMiner, sustituyendo cualquier identificador real por alias genéricos (<code>phone-1</code>, <code>laptop-1</code>, etc.) y agrupando los destinos personales por categorías.</td>
+</tr>
+</tbody></table>
+</body>
+</html>

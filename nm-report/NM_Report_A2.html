@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Práctica 2 — Informe de Network Management (NM)</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-size: 9.7pt;
+  line-height: 1.47;
+  color: #1e293b;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 12px 20px;
+}
+h1 { font-size: 19pt; color: #0f172a; margin: 0 0 4px 0; border-bottom: 2.5px solid #2563eb; padding-bottom: 6px; }
+h2 { font-size: 13.5pt; color: #1e3a8a; margin-top: 22px; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; page-break-after: avoid; }
+h3 { font-size: 11pt; color: #0f172a; margin-top: 14px; margin-bottom: 5px; page-break-after: avoid; }
+h4 { font-size: 10pt; color: #334155; margin-top: 10px; margin-bottom: 4px; page-break-after: avoid; }
+p { margin: 6px 0 8px 0; text-align: justify; }
+ul, ol { margin: 4px 0 10px 0; padding-left: 22px; }
+li { margin-bottom: 4px; }
+code {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 8.5pt;
+  background: #f1f5f9;
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: #0f172a;
+}
+pre {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 3px solid #1e3a8a;
+  padding: 8px 10px;
+  border-radius: 4px;
+  overflow-x: auto;
+  page-break-inside: avoid;
+}
+pre code { background: none; padding: 0; font-size: 8.2pt; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 14px 0;
+  font-size: 8.3pt;
+  page-break-inside: auto;
+}
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+th {
+  background: #1e3a8a;
+  color: #ffffff;
+  font-weight: 600;
+  padding: 5px 6px;
+  border: 1px solid #1e3a8a;
+}
+th code {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+td {
+  padding: 4.5px 6px;
+  border: 1px solid #cbd5e1;
+  vertical-align: top;
+}
+tbody tr:nth-child(even) { background: #f8fafc; }
+blockquote.callout {
+  background: #eff6ff;
+  border-left: 4px solid #2563eb;
+  margin: 10px 0;
+  padding: 8px 12px;
+  font-size: 9.1pt;
+}
+blockquote.callout-warn {
+  background: #fef3c7;
+  border-left: 4px solid #d97706;
+  margin: 10px 0;
+  padding: 8px 12px;
+  font-size: 9.1pt;
+}
+figure {
+  margin: 12px 0;
+  text-align: center;
+  page-break-inside: avoid;
+}
+figure img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+}
+figcaption {
+  font-size: 8.5pt;
+  color: #475569;
+  margin-top: 4px;
+  font-style: italic;
+}
+hr { border: none; border-top: 1px solid #e2e8f0; margin: 14px 0; }
+</style>
+</head>
+<body>
+<h1>Práctica 2 — Tu Red Doméstica, Vista desde el Cable</h1>
+<h2>Informe de Network Management (NM)</h2>
+<ul>
+<li><strong>Asignatura:</strong> Network Management (NM)</li>
+<li><strong>Autor:</strong> Diego Salbidea Presa</li>
+<li><strong>Fecha:</strong> Diciembre de 2026</li>
+<li><strong>Ventana de captura:</strong> 14-12-2026, 02:47:54 UTC – 12:36:30 UTC (03:47:54 – 13:36:30 CET, hora local de España)</li>
+<li><strong>Duración total:</strong> 9 horas y 48 minutos (588 minutos)</li>
+<li><strong>Entorno Elastic:</strong> <code>d12-elastic-153</code> (Fleet Server, integraciones <code>zeek 5.0.1</code> y <code>suricata 2.27.1</code>, <em>namespace</em> <code>home</code>, Kibana Alerting)</li>
+</ul>
+<blockquote class="callout"><strong>Declaración de privacidad y ética:</strong> Se obtuvo consentimiento informado por escrito de todos los residentes de la vivienda antes de iniciar la captura, cubriendo el análisis local, la ingesta exclusiva en nuestra máquina de laboratorio <code>d12-elastic-153</code> a través de Guacamole y el uso de asistentes de IA para redactar consultas. En cumplimiento estricto de la Sección 13, este informe describe <strong>dispositivos, no personas</strong>: todos los nombres de host personales han sido anonimizados (<code>phone-1</code>, <code>laptop-1</code>, <code>pc-1</code>, etc.), los destinos de dispositivos personales se muestran únicamente como <strong>categorías</strong> (nunca listados de sitios visitados por una persona), no se adjuntan ficheros <code>pcap</code>, logs en bruto ni el archivo <code>home-logs.zip</code>, y todos los datos del hogar en <code>d12-elastic-153</code> (<code>/var/lib/a2-data</code>, <code>/root/home-logs.zip</code>, <code>logs-*-home</code>, <code>home-devices</code>, <code>home-traffic</code>) serán eliminados al finalizar la asignatura.</blockquote>
+<hr/>
+<h2>1. Resumen de la Captura (Partes 1–4)</h2>
+<h3>1.1 Entorno y Configuración de la Captura</h3>
+<ul>
+<li><strong>Equipo de captura:</strong> Ordenador de sobremesa (torre por piezas con placa base ASUS, <code>ASUSTek Computer Inc.</code>, MAC <code>cc:28:aa:da:e6:f0</code>), arrancado con <strong>Ubuntu 24.04 Live USB</strong> mediante <strong>Ventoy 1.1.18</strong> (particionamiento GPT, <em>Secure Boot</em> activado tras registrar la clave MOK <code>ENROLL_THIS_KEY_IN_MOKMANAGER.cer</code>).</li>
+<li><strong>Conexión física a la red:</strong> Conectado por <strong>cable Ethernet (<code>enp3s0</code>) al puerto Ethernet del repetidor Wi-Fi TP-Link <code>RE505X</code></strong>, evitando emplear una interfaz inalámbrica en el nodo pasarela y garantizando estabilidad física durante casi 10 horas.</li>
+<li><strong>Red doméstica y router del ISP:</strong> Subred IPv4 <code>192.168.1.0/24</code> (junto con prefijo IPv6 delegado <code>2a0c:5a81:820c:b000::/64</code>). El router principal es una pasarela residencial <strong>ZTE</strong> (<code>d8:e8:44:b3:f0:30</code>, IPv4 <code>192.168.1.1</code>, enlace local IPv6 <code>fe80::1</code>) suministrada por <strong>Digi Spain</strong>.</li>
+<li><strong>Configuración como pasarela (<code>a2-gateway.sh</code>):</strong><br/>&bull; Se desactivó el servidor DHCP IPv4 del router; el equipo de captura fijó <code>192.168.1.145/24</code>, activó el reenvío IPv4 (<code>ip_forward=1</code>), deshabilitó redirecciones ICMP (<code>send_redirects=0</code>), configuró NAT <em>masquerade</em> en <code>nftables</code> y arrancó <code>dnsmasq</code> concediendo <em>leases</em> de 30 minutos (<code>192.168.1.153</code>–<code>192.168.1.242</code>) con <code>192.168.1.145</code> como puerta de enlace y servidor DNS.<br/>&bull; Se ejecutaron en paralelo <strong>Zeek</strong> (<code>-C</code>, <code>mac-logging</code>, formato JSON), <strong>Suricata 7.0.3</strong> (reglas <em>Emerging Threats Open</em>, <code>-k none</code>), <strong>tcpdump</strong> (anillo de 20 × 1 GB) y el contador por minuto <code>rx_bytes</code> (<code>traffic.csv</code>), bajo <code>systemd-inhibit</code> para impedir la suspensión.</li>
+</ul>
+<h3>1.2 Calidad de la Captura y Resumen del Conjunto de Datos</h3>
+<p>La captura transcurrió sin interrupciones durante <strong>9 h 48 min</strong>, abarcando madrugada (<code>03:47–07:00 CET</code>), mañana y mediodía (<code>07:00–13:36 CET</code>).</p>
+<table><thead><tr>
+<th style="text-align:left">Métrica</th>
+<th style="text-align:left">Valor medido</th>
+<th style="text-align:left">Fuente</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">Paquetes capturados</td>
+<td style="text-align:left"><strong>373.534</strong> paquetes (un único archivo <code>home-00.pcap</code>, <strong>269,2 MB</strong>)</td>
+<td style="text-align:left"><code>tcpdump.out</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Paquetes descartados</td>
+<td style="text-align:left"><strong>0</strong> (<code>tcpdump</code>), <strong>0 (0,00%)</strong> (<code>Zeek</code>), <strong>0 (0,00%)</strong> (<code>Suricata</code>)</td>
+<td style="text-align:left"><code>*.out</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Pérdida TCP en Zeek</td>
+<td style="text-align:left"><strong>0,0000%</strong> en los 41 intervalos de 15 minutos</td>
+<td style="text-align:left"><code>zeek/capture_loss.log</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Total <code>rx_bytes</code> contado</td>
+<td style="text-align:left"><strong>252,96 MB</strong> en <strong>588 minutos</strong> (media <code>0,06 Mbps</code>, p95 <code>0,09 Mbps</code>, pico <code>4,27 Mbps</code>)</td>
+<td style="text-align:left"><code>traffic.csv</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Registros Zeek generados</td>
+<td style="text-align:left"><code>11.739</code> <code>conn</code>, <code>21.766</code> <code>dns</code>, <code>1.577</code> <code>ssl</code>, <code>386</code> <code>quic</code>, <code>208</code> <code>http</code>, <code>75</code> <code>dhcp</code>, <code>151</code> <code>files</code></td>
+<td style="text-align:left"><code>zeek/*.log</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Registros Suricata (<code>eve.json</code>)</td>
+<td style="text-align:left"><code>22.452</code> líneas totales (<strong>18.039</strong> eventos no-<code>stats</code>, incluyendo <strong>32</strong> alertas)</td>
+<td style="text-align:left"><code>suricata/eve.json</code></td>
+</tr>
+<tr>
+<td style="text-align:left">Dispositivos con <em>lease</em> DHCP</td>
+<td style="text-align:left"><strong>7 MACs únicas</strong> (<code>phone-1</code>, <code>laptop-1</code>, <code>extender-1</code>, <code>phone-2</code>, <code>pc-1</code>, <code>bulb-1</code>, <code>iot-tuya-1</code>)</td>
+<td style="text-align:left"><code>dnsmasq.log</code></td>
+</tr>
+</tbody></table>
+<h3>1.3 Incidencias Operativas Detectadas</h3>
+<ol>
+<li><strong>Arranque Ventoy y migración de dispositivos:</strong> En el primer arranque se registró la clave MOK para <em>Secure Boot</em>. Tras apagar el DHCP del router Digi, los equipos principales se reconectaron manualmente al Wi-Fi para forzar su migración inmediata al equipo de captura.</li>
+<li><strong>Seis <code>DHCPDECLINE</code> consecutivos de <code>phone-1</code>:</strong> Entre las <code>02:48:13</code> y las <code>02:49:33 UTC</code>, <code>phone-1</code> (<code>04:13:7a:c8:c0:59</code>) rechazó seis IPs consecutivas (<code>.231</code>–<code>.236</code>) antes de fijar <code>192.168.1.237</code> a las <code>02:49:47 UTC</code>. Esto generó una reutilización posterior de <code>.236</code> por <code>extender-1</code>, un detalle clave al construir el índice <em>lookup</em> en la Parte 8.</li>
+<li><strong>IPv6 SLAAC + RDNSS activo en el router del ISP:</strong> El router Digi continuó anunciando <code>2a0c:5a81:820c:b000::/64</code> y servidores DNS IPv6 por RDNSS (<code>2a0c:5a80:0:2::1</code>, <code>2a0c:5a84:0:2::1</code>, <code>fe80::1</code>). Los dispositivos de doble pila enviaron tráfico IPv6 directamente al router, y el propio tráfico IPv6 del equipo de captura (<code>13,01 MB</code>) apareció en <code>conn.log</code> al no estar excluido por el filtro BPF IPv4.</li>
+<li><strong>Proxy MAC de Capa 2 en <code>extender-1</code> (<code>RE505X</code>):</strong> El repetidor sustituye la dirección MAC origen de los clientes Wi-Fi conectados a través de él por su propia MAC (<code>e4:43:cf:fa:d7:6c</code>), un hallazgo determinante en el diseño del inventario y de las consultas de la Parte 8.</li>
+<li><strong>Devolución ordenada de la red:</strong> A las <code>12:36 UTC</code> se ejecutó <code>a2-gateway.sh stop</code>, se reactivó el servidor DHCP del router con su configuración original, se recuperaron los <em>leases</em> y se finalizó con <code>a2-gateway.sh finish</code> sin incidencias.</li>
+</ol>
+<hr/>
+<h2>2. Mapa de Cobertura — Qué No Vio el Equipo de Captura (Parte 5)</h2>
+<p>Un punto de observación solo mide aquello que lo atraviesa. La Tabla 1 detalla los <strong>12 dispositivos domésticos</strong> observados (7 con <em>lease</em> DHCP del equipo de captura y 5 dispositivos domóticos detectados únicamente por tráfico L2/mDNS/difusión), además de los 2 nodos de infraestructura (<code>isp-router</code> y <code>capture-pc</code>).</p>
+<h3>Tabla 1 — Mapa de Cobertura de la Red Doméstica</h3>
+<table><thead><tr>
+<th style="text-align:left">Dispositivo (Anonimizado)</th>
+<th style="text-align:left">Conexión</th>
+<th style="text-align:left">Dirección(es) vista(s)</th>
+<th style="text-align:left">¿A través del equipo de captura (IPv4)?</th>
+<th style="text-align:left">Por qué no / Desde cuándo (UTC / CET)</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.237</code> (rechazó <code>.231</code>–<code>.236</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>02:48 UTC</code> (<code>03:48 CET</code>)</td>
+<td style="text-align:left">Reconectado al inicio; tráfico IPv6 y DNS IPv6 sortearon la pasarela</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>laptop-1</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.174</code> (antigua <code>.149</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>02:54 UTC</code> (<code>03:54 CET</code>)</td>
+<td style="text-align:left">Despertó de madrugada y se unió; activo <code>02:54–03:50 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>extender-1</code> (<code>RE505X</code>)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.236</code> (antigua <code>.143</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>04:34 UTC</code> (<code>05:34 CET</code>)</td>
+<td style="text-align:left">Se unió al expirar su <em>lease</em> (<code>DHCPNAK</code> en <code>.143</code>); visible vía TDP antes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-2</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.180</code> (antigua <code>.135</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>06:00 UTC</code> (<code>07:00 CET</code>)</td>
+<td style="text-align:left">Se unió a las <code>06:00 UTC</code> al reconectar; activo <code>06:00–06:42 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>pc-1</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.188</code> (antigua <code>.146</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>06:10 UTC</code> (<code>07:10 CET</code>)</td>
+<td style="text-align:left">Encendido por la mañana; activo <code>06:10–06:34 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>bulb-1</code> (<code>Tapo L530</code>)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.205</code> (antigua <code>.80</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>07:39 UTC</code> (<code>08:39 CET</code>)</td>
+<td style="text-align:left">Encendida/reconectada por la mañana; activa <code>07:39–07:45 UTC</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>iot-tuya-1</code> (<code>wlan0</code>, bombilla)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.182</code> (antigua <code>.137</code>)</td>
+<td style="text-align:left"><strong>Sí</strong>, desde <code>10:52 UTC</code> (<code>11:52 CET</code>)</td>
+<td style="text-align:left">Mantuvo <code>.137</code> de noche (UDP <code>6667</code> visible); se unió al renovar <em>lease</em></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tv-living-room</code> (TCL Smart TV)</td>
+<td style="text-align:left">Cable Ethernet</td>
+<td style="text-align:left"><code>192.168.1.128</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS + Cast local)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>chromecast-bedroom</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.130</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-echo</code> (Amazon Echo)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.131</code></td>
+<td style="text-align:left"><strong>No</strong> (L2/mDNS + DNS/TLS parcial)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> del router; usa IPv6 y DNS fijo <code>8.8.8.8</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>nest-hub</code> (Google Nest Hub)</td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.132</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS/difusiones UDP)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-google-home</code></td>
+<td style="text-align:left">Wi-Fi</td>
+<td style="text-align:left"><code>192.168.1.134</code></td>
+<td style="text-align:left"><strong>No</strong> (solo L2/mDNS/difusiones UDP)</td>
+<td style="text-align:left">Mantuvo el <em>lease</em> previo del router durante toda la captura</td>
+</tr>
+</tbody></table>
+<h3>Revisión de las Siete Brechas de Visibilidad (Impacto en Gestión y Capacidad)</h3>
+<ol>
+<li><strong>Dispositivos que nunca se unieron:</strong> Cinco equipos domóticos (<code>.128</code>, <code>.130</code>, <code>.131</code>, <code>.132</code>, <code>.134</code>) mantuvieron el <em>lease</em> del router durante toda la captura; su tráfico externo (por ejemplo, la descarga de vídeo por parte de <code>tv-living-room</code>) no quedó contabilizado en <code>traffic.csv</code> ni en Zeek.</li>
+<li><strong>Direcciones IP fijas manuales:</strong> No existen dispositivos adicionales con IP estática configurada manualmente en la vivienda fuera de los 12 equipos identificados.</li>
+<li><strong>Bypass por IPv6 (brecha crítica para el informe de capacidad):</strong> El router Digi anunció IPv6 SLAAC (<code>2a0c:5a81:820c:b000::/64</code>) y RDNSS. Todo el tráfico IPv6 de dispositivos de doble pila (<code>phone-1</code>, <code>phone-2</code>, <code>pc-1</code>, <code>laptop-1</code>, <code>speaker-echo</code>) cursó directamente hacia <code>fe80::1</code>, <strong>subestimando el consumo total real</strong> en las métricas de capacidad de la Parte 7.</li>
+<li><strong>Tráfico interno de la vivienda (LAN–LAN):</strong> El tráfico unicast entre dos equipos de <code>192.168.1.0/24</code> no suele atravesar la pasarela (salvo las sesiones locales Google Cast desde <code>phone-1</code> hacia <code>.128</code>/<code>.134</code> y las difusiones mDNS/SSDP/TDP/Tuya).</li>
+<li><strong>Otras redes:</strong> El repetidor <code>RE505X</code> trabaja en Capa 2 (misma subred), pero el tráfico sobre datos móviles (4G/5G) queda fuera del alcance.</li>
+<li><strong>Qué oculta el cifrado:</strong> El contenido de sesiones TLS/QUIC/MQTTS está cifrado; <code>iot-tuya-1</code> omite el SNI en TLS y <code>phone-1</code> utiliza Apple iCloud Private Relay (<code>mask.icloud.com</code>).</li>
+<li><strong>Horas no cubiertas:</strong> La captura registró de <strong>03:47 a 13:36 CET de un lunes</strong> (madrugada y mañana), dejando fuera la <strong>tarde y la franja nocturna de mayor demanda doméstica (13:36–03:47 CET)</strong>, donde suele concentrarse el streaming 4K, las descargas y el ocio concurrente.</li>
+</ol>
+<h3>Validación Experimental del Mapa de Cobertura</h3>
+<ul>
+<li><strong>Test de velocidad en <code>phone-1</code> (<code>11:52 CET</code> durante la captura: <code>71 Mbps</code>; <code>13:38 CET</code> de vuelta en el router, mismo lugar: <code>62 Mbps</code>):</strong> Entre las <code>10:52:05</code> y <code>10:52:25 UTC</code>, <code>phone-1</code> solo registró <code>8</code> microconexiones TLS IPv4 (<code>0,036 MB</code>) hacia nodos <em>fast.com</em> (<code>ipv6-c003-mad001-digies-isp.1.oca.nflxvideo.net</code>), y <code>traffic.csv</code> marcó únicamente <code>2,10 Mbps</code> en ese minuto. Esto demuestra que la transferencia real de <code>71 Mbps</code> cursó por <strong>IPv6 directamente al router Digi</strong> (Brecha 3).</li>
+<li><strong>Envío de vídeo por Google Cast desde <code>phone-1</code> a <code>tv-living-room</code> (~<code>11:53–12:02 CET</code>):</strong> Se capturó el control local desde <code>phone-1</code> hacia <code>tv-living-room:8009</code>, pero no la descarga del vídeo en la TV, validando la Brecha 1.</li>
+<li><strong>Control por voz de una bombilla mediante <code>speaker-google-home</code> (<code>12:52 CET</code>):</strong> No apareció tráfico de control hacia la nube en <code>11:52 UTC</code>, confirmando conjuntamente las Brechas 1 y 4.</li>
+</ul>
+<hr/>
+<h2>3. Respuestas a las Preguntas del Enunciado (Preguntas 1–4)</h2>
+<h3>Pregunta 1 (Parte 2 — El Portátil como Router)</h3>
+<ol>
+<li><strong>Sin NAT, ¿qué mitad de una conversación entre un teléfono y un servidor web pasaría por el portátil y cuál no? ¿Por qué?</strong><br/>&bull; Pasaría la <strong>mitad saliente</strong> (<code>teléfono → portátil → router → Internet</code>), porque el teléfono aprende por DHCP que su puerta de enlace es el portátil (<code>192.168.1.145</code>).<br/>&bull; La <strong>mitad de vuelta</strong> (<code>Internet → router → teléfono</code>) <strong>no</strong> pasaría: como el router y el teléfono comparten la subred <code>192.168.1.0/24</code>, el router entregaría los paquetes de retorno directamente al teléfono por Capa 2 (ARP). El NAT <em>masquerade</em> reescribe la IP origen a <code>192.168.1.145</code> para forzar el retorno a través del equipo de captura.</li>
+<li><strong>Un dispositivo con IP fija configurada manualmente (con el router como gateway), ¿pasa por el portátil? ¿Qué habría que cambiar?</strong><br/>&bull; <strong>No.</strong> Al no usar DHCP mantiene <code>192.168.1.1</code> como <em>gateway</em> y DNS. Para observarlo habría que editar manualmente su puerta de enlace y DNS hacia <code>192.168.1.145</code> (o pasarlo temporalmente a DHCP) y revertirlo al terminar.</li>
+<li><strong>Con DNS seguro (DoH), ¿qué ve el portátil de los nombres que busca un navegador y dónde más puede encontrarse el nombre del sitio?</strong><br/>&bull; El portátil no ve las consultas DNS en puerto 53 porque viajan cifradas sobre HTTPS/QUIC (<code>443</code>) hacia el resolvedor DoH. No obstante, el nombre sigue visible en el <strong>SNI de TLS/QUIC</strong> (<code>ssl.log</code>/<code>quic.log</code>, salvo uso de ECH), en los campos <strong>CN/SAN del certificado X.509</strong> (en TLS 1.2), en la cabecera <strong><code>Host</code> HTTP</strong> y en el ASN/DNS inverso de la IP destino.</li>
+<li><strong>Si el ISP proporciona IPv6, ¿pasa ese tráfico por el portátil? ¿Cómo comprobar si la red tiene IPv6?</strong><br/>&bull; <strong>No.</strong> Los clientes autoconfiguran su puerta de enlace IPv6 (y DNS mediante RDNSS) directamente a partir de los anuncios <strong>ICMPv6 Router Advertisement (SLAAC)</strong> del router, al margen del DHCP IPv4. Se comprueba ejecutando <code>ip -6 route show default</code> (si devuelve <code>default via fe80::...</code>, hay IPv6). En nuestra casa <strong>sí hay IPv6 activo</strong> (<code>2a0c:5a81:820c:b000::/64</code> anunciado por <code>fe80::1</code>).</li>
+</ol>
+<h3>Pregunta 2 (Parte 3 — Captura)</h3>
+<ol>
+<li><strong>¿Qué se vería en Zeek si el filtro BPF no excluyese el tramo portátil↔Internet y por qué cada conexión aparecería duplicada?</strong><br/>&bull; Al usar una única interfaz (<code>enp3s0</code>), cada paquete reenviado la cruza dos veces: primero en el tramo <code>dispositivo ↔ equipo de captura</code> (IP real del cliente) y luego, tras el NAT, en <code>equipo de captura ↔ router</code> (<code>192.168.1.145</code>). Sin el filtro, Zeek duplicaría todas las conexiones y sumaría el tráfico de toda la casa bajo la IP del equipo de captura junto con su propio tráfico.</li>
+<li><strong>Tras una captura de 12 horas, ¿qué contiene el <code>pcap</code> y qué contienen los logs de Zeek? ¿Por qué conservar ambos?</strong><br/>&bull; Los <strong>logs de Zeek</strong> guardan metadatos compactos (unos pocos MB) de <strong>toda</strong> la captura sin pérdida por rotación. El <strong>búfer circular <code>pcap</code></strong> (<code>20 × 1 GB</code>) guarda todos los paquetes completos (cabeceras + carga útil) de toda la sesión si no llena 20 GB (en nuestro caso <code>269,2 MB</code>), o de los últimos 20 GB en redes muy cargadas. Conservar ambos permite realizar analítica rápida y agregaciones temporales sobre Zeek/Elastic mientras el <code>pcap</code> respalda auditorías a nivel de paquete.</li>
+</ol>
+<h3>Pregunta 3 (Parte 4 — Devolver la Red)</h3>
+<ol>
+<li><strong>¿Por qué debe activarse el DHCP del router antes de ejecutar <code>finish</code>? ¿Qué ocurre a un teléfono con <em>lease</em> del portátil si se ejecuta <code>finish</code> justo tras <code>stop</code>?</strong><br/>&bull; <code>stop</code> detiene la captura y deja de entregar nuevos <em>leases</em>, pero mantiene el reenvío y DNS activos mientras los clientes renuevan frente al router (≤ 30 min). Si se ejecuta <code>finish</code> inmediatamente (o antes de reactivar el DHCP del router), el equipo desactiva <code>ip_forward</code>, borra NAT y para <code>dnsmasq</code>, dejando al teléfono <strong>sin salida a Internet ni DNS</strong> hasta que expire su <em>lease</em> o reconecte el Wi-Fi (y si el DHCP del router sigue apagado, ni siquiera podrá obtener IP nueva).</li>
+</ol>
+<h3>Pregunta 4 (Parte 5 — Mapa de Cobertura y Alternativas)</h3>
+<ol>
+<li><strong>¿Qué dispositivos, horas y tipos de tráfico faltan en tu mapa de cobertura y qué conclusiones limitan?</strong><br/>&bull; Faltan el tráfico externo de los 5 equipos domóticos sin <em>lease</em> (<code>.128</code>, <code>.130</code>, <code>.131</code>, <code>.132</code>, <code>.134</code>), todo el tráfico IPv6 externo de los equipos de doble pila, el tramo horario de tarde y noche (<code>13:36–03:47 CET</code>) y el tráfico móvil/LAN unicast. Esto limita directamente la precisión absoluta del dimensionamiento de capacidad (Parte 7), que debe interpretarse como una <strong>cota inferior del consumo matutino en IPv4</strong>.</li>
+<li><strong>En una casa, un switch del salón espeja el puerto hacia el router y los teléfonos usan el Wi-Fi propio del router. ¿Qué tráfico ve el portátil en el puerto espejo y cuál no?</strong><br/>&bull; <strong>Ve</strong> el tráfico de los dispositivos conectados a ese switch hacia/desde el router, Internet o los teléfonos Wi-Fi del router. <strong>No ve</strong> el tráfico directo entre los teléfonos Wi-Fi del router e Internet, ni entre dos teléfonos del Wi-Fi del router, ni el tráfico local entre dos puertos del switch que no sube hacia el puerto troncal espejado.</li>
+<li><strong>¿Por qué espejar el cable entre la ONT de fibra y el router doméstico sirve de poco para perfilar dispositivos?</strong><br/>&bull; Porque en el lado WAN el router ya ha aplicado <strong>NAT</strong> (y encapsulación PPPoE/VLAN): todo el hogar aparece tras una única IP pública WAN y las direcciones MAC/IP locales desaparecen, haciendo imposible atribuir flujos a cada dispositivo.</li>
+<li><strong>Frente al método de pasarela, ¿qué ve mejor el <em>port mirroring</em> y qué cambia en el hogar?</strong><br/>&bull; <strong>Ve mejor:</strong> captura pasivamente <strong>IPv6</strong>, equipos con <strong>IP estática</strong> y dispositivos que <strong>no renuevan DHCP</strong>, sin introducir cuello de botella ni punto único de fallo. <strong>Qué cambia en el hogar:</strong> nada en la configuración lógica (no se toca el DHCP del router, no cambian IPs ni <em>gateways</em>, no hay cortes).</li>
+</ol>
+<hr/>
+<h2>4. El Hogar en Elastic e Informe de Capacidad (Parte 7)</h2>
+<h3>4.1 Empaquetado, Ingesta y Conservación de Datos en <code>d12-elastic-153</code></h3>
+<ol>
+<li><strong>Empaquetado sin paquetes (<code>pcap</code>):</strong> Desde la carpeta de análisis en Windows se generó <code>home-logs.zip</code> (<strong>3,59 MB</strong>, excluyendo <code>pcap</code>) mediante <code>tar -a -c -f home-logs.zip --exclude=pcap a2-data</code>, subiéndose únicamente a <code>/root</code> en <code>d12-elastic-153</code> a través de Guacamole y descomprimiéndose en <code>/var/lib/a2-data</code>.</li>
+<li><strong>Integraciones Fleet (<code>home-zeek</code> y <code>home-suricata</code>):</strong> Se añadieron ambas integraciones (<code>zeek 5.0.1</code> y <code>suricata 2.27.1</code>) a la política <code>fleet-server-policy</code> con el <em>namespace</em> <strong><code>home</code></strong>, manteniendo el tráfico doméstico completamente aislado de los <em>data streams</em> del laboratorio.</li>
+<li><strong>Verificación de conteos y desvinculación de la política ILM <code>lab-7d</code>:</strong> Una vez completada la ingesta, se contrastaron los conteos de <code>FROM logs-*-home | STATS docs = COUNT(*) BY data_stream.dataset | SORT docs DESC</code> frente a las líneas reales en disco (<code>wc -l</code>) y se retiró inmediatamente la política ILM de 7 días (<code>POST /.ds-logs-*-home-*/_ilm/remove</code> → <code>&quot;has_failures&quot;:false</code>; verificación posterior con <code>_ilm/explain</code> → <strong><code>0</code> índices gestionados</strong>), garantizando la conservación de los datos históricos mientras dure la asignatura.</li>
+</ol>
+<table><thead><tr>
+<th style="text-align:left">Data Stream / Índice (<code>namespace: home</code>)</th>
+<th style="text-align:right">Líneas en disco (<code>a2-data</code>)</th>
+<th style="text-align:right">Documentos en Elastic</th>
+<th style="text-align:left">Verificación</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>logs-zeek.dns-home</code> (<code>zeek.dns</code>)</td>
+<td style="text-align:right"><code>21.766</code></td>
+<td style="text-align:right"><strong>21.766</strong></td>
+<td style="text-align:left">Coincidencia exacta 1:1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>logs-suricata.eve-home</code> (<code>suricata.eve</code>)</td>
+<td style="text-align:right"><code>22.452</code> (<code>18.039</code> no-<code>stats</code>)</td>
+<td style="text-align:right"><strong>18.039</strong></td>
+<td style="text-align:left">Correcto: los <code>4.413</code> eventos <code>stats</code> no se indexan</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>logs-zeek.connection-home</code> (<code>zeek.connection</code>)</td>
+<td style="text-align:right"><code>11.739</code></td>
+<td style="text-align:right"><strong>11.739</strong></td>
+<td style="text-align:left">Coincidencia exacta 1:1 con <code>wc -l conn.log</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>logs-zeek.ssl-home</code> (<code>zeek.ssl</code>)</td>
+<td style="text-align:right"><code>1.577</code></td>
+<td style="text-align:right"><strong>1.577</strong></td>
+<td style="text-align:left">Coincidencia exacta 1:1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>logs-zeek.http-home</code> (<code>zeek.http</code>)</td>
+<td style="text-align:right"><code>208</code></td>
+<td style="text-align:right"><strong>208</strong></td>
+<td style="text-align:left">Coincidencia exacta 1:1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>logs-zeek.files-home</code> (<code>zeek.files</code>)</td>
+<td style="text-align:right"><code>151</code></td>
+<td style="text-align:right"><strong>151</strong></td>
+<td style="text-align:left">Coincidencia exacta 1:1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>logs-zeek.dhcp-home</code> (<code>zeek.dhcp</code>)</td>
+<td style="text-align:right"><code>75</code></td>
+<td style="text-align:right"><strong>75</strong></td>
+<td style="text-align:left">Coincidencia exacta 1:1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>home-traffic</code> (carga <code>_bulk</code> de <code>traffic.csv</code>)</td>
+<td style="text-align:right"><code>588</code> (sin cabecera)</td>
+<td style="text-align:right"><strong>588</strong></td>
+<td style="text-align:left"><code>errors: false</code>, 1 documento por minuto</td>
+</tr>
+</tbody></table>
+<figure><img src="figures/fig1_fleet_agents.png" alt="Figura 1 — Estado de agentes en Kibana Fleet (s853273-d12-elastic-153 en Fleet Server policy rev. 6, Healthy) tras desplegar las integraciones home-zeek y home-suricata"/><figcaption>Figura 1 — Estado de agentes en Kibana Fleet (s853273-d12-elastic-153 en Fleet Server policy rev. 6, Healthy) tras desplegar las integraciones home-zeek y home-suricata</figcaption></figure>
+<h3>4.2 Medición de Capacidad: Contador (<code>home-traffic</code>) frente a Zeek</h3>
+<p>Se creó el índice <code>home-traffic</code> (<code>@timestamp</code>, <code>bytes</code>, <code>capture</code>) y se cargaron mediante <code>_bulk</code> los <strong>588 documentos</strong> de <code>traffic.csv</code> (<code>2026-12-14T02:48:54Z</code> – <code>2026-12-14T12:35:57Z</code>, sumando <strong>252,96 MB</strong> totales). A continuación se comparó la capacidad medida por el contador frente a la estimada mediante ES|QL sobre <code>logs-zeek.connection-home</code> (donde la integración oficial <code>zeek 5.0.1</code> mapea <code>orig_ip_bytes</code> y <code>resp_ip_bytes</code> a <code>source.bytes</code> y <code>destination.bytes</code>, sumando <strong>257,78 MB</strong> en 590 minutos con actividad).</p>
+<figure><img src="figures/fig5_nm_capacity_timeline.png" alt="Figura 2 — Capacidad medida por minuto y curva de percentiles desde home-traffic"/><figcaption>Figura 2 — Capacidad medida por minuto y curva de percentiles desde home-traffic</figcaption></figure>
+<h4>Resumen Comparativo de Capacidad en ES|QL (Mbit/s)</h4>
+<table><thead><tr>
+<th style="text-align:left">Fuente de medición (consulta)</th>
+<th style="text-align:right">Minutos</th>
+<th style="text-align:right">Media (Mbps)</th>
+<th style="text-align:right">p95 (Mbps)</th>
+<th style="text-align:right">Pico (Mbps)</th>
+<th style="text-align:right">Volumen total</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><strong>Contador interfaz (<code>home-traffic</code>, 7.2 — fiable)</strong></td>
+<td style="text-align:right"><strong>588</strong></td>
+<td style="text-align:right"><strong>0,06</strong></td>
+<td style="text-align:right"><strong>0,09</strong></td>
+<td style="text-align:right"><strong>4,27</strong></td>
+<td style="text-align:right"><strong>252,96 MB</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Zeek (<code>logs-zeek.connection-home</code>, 7.6)</strong></td>
+<td style="text-align:right"><strong>590</strong></td>
+<td style="text-align:right"><strong>0,06</strong></td>
+<td style="text-align:right"><strong>0,09</strong></td>
+<td style="text-align:right"><strong>4,91</strong></td>
+<td style="text-align:right"><strong>257,78 MB</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Zeek IPv4→Internet: Descarga (<code>7.8</code>, <code>destination.bytes</code>)</strong></td>
+<td style="text-align:right"><strong>72</strong> <em>(activos)</em></td>
+<td style="text-align:right"><code>0,373</code></td>
+<td style="text-align:right"><code>2,943</code></td>
+<td style="text-align:right"><strong>4,74</strong></td>
+<td style="text-align:right"><strong>201,56 MB (93,9%)</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Zeek IPv4→Internet: Subida (<code>7.8</code>, <code>source.bytes</code>)</strong></td>
+<td style="text-align:right"><strong>72</strong> <em>(activos)</em></td>
+<td style="text-align:right"><code>0,024</code></td>
+<td style="text-align:right"><code>0,118</code></td>
+<td style="text-align:right"><strong>0,36</strong></td>
+<td style="text-align:right"><strong>13,03 MB (6,1%)</strong></td>
+</tr>
+</tbody></table>
+<p><em>(Nota: en la consulta <code>7.8</code>, al filtrar únicamente conexiones IPv4 desde <code>192.168.1.0/24</code> hacia Internet, solo <code>72</code> de los <code>588</code> minutos presentan actividad externa, por lo que la media y el p95 de esas dos filas se calculan sobre minutos activos hacia Internet, mientras que <code>7.2</code> y <code>7.6</code> cubren todo el periodo de captura.)</em></p>
+<h4>Top 5 Minutos de Mayor Carga (<code>home-traffic</code>, Consulta <code>7.4</code>)</h4>
+<table><thead><tr>
+<th style="text-align:right">#</th>
+<th style="text-align:left">Timestamp UTC (CET)</th>
+<th style="text-align:left">Captura</th>
+<th style="text-align:right">Tasa (<code>home-traffic</code>)</th>
+<th style="text-align:left">Causa identificada en los logs</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:left"><code>2026-12-14T06:11:55Z</code> (<code>07:11 CET</code>)</td>
+<td style="text-align:left"><code>capture-20261214-0247</code></td>
+<td style="text-align:right"><strong>4,27 Mbps</strong> (<code>32,01 MB</code>)</td>
+<td style="text-align:left"><code>pc-1</code>: descarga de actualizaciones Windows/Lenovo y Defender</td>
+</tr>
+<tr>
+<td style="text-align:right">2</td>
+<td style="text-align:left"><code>2026-12-14T06:17:55Z</code> (<code>07:17 CET</code>)</td>
+<td style="text-align:left"><code>capture-20261214-0247</code></td>
+<td style="text-align:right"><strong>3,29 Mbps</strong> (<code>24,69 MB</code>)</td>
+<td style="text-align:left"><code>pc-1</code>: descargas educativas y sincronización de aplicaciones</td>
+</tr>
+<tr>
+<td style="text-align:right">3</td>
+<td style="text-align:left"><code>2026-12-14T06:16:55Z</code> (<code>07:16 CET</code>)</td>
+<td style="text-align:left"><code>capture-20261214-0247</code></td>
+<td style="text-align:right"><strong>3,07 Mbps</strong> (<code>23,00 MB</code>)</td>
+<td style="text-align:left"><code>pc-1</code>: actualizaciones de SO y plataforma universitaria</td>
+</tr>
+<tr>
+<td style="text-align:right">4</td>
+<td style="text-align:left"><code>2026-12-14T06:30:55Z</code> (<code>07:30 CET</code>)</td>
+<td style="text-align:left"><code>capture-20261214-0247</code></td>
+<td style="text-align:right"><strong>2,59 Mbps</strong> (<code>19,42 MB</code>)</td>
+<td style="text-align:left"><code>pc-1</code>: tráfico de servicios GPU/juegos y nube de fabricante</td>
+</tr>
+<tr>
+<td style="text-align:right">5</td>
+<td style="text-align:left"><code>2026-12-14T11:18:56Z</code> (<code>12:18 CET</code>)</td>
+<td style="text-align:left"><code>capture-20261214-0247</code></td>
+<td style="text-align:right"><strong>2,48 Mbps</strong> (<code>18,57 MB</code>)</td>
+<td style="text-align:left"><code>phone-1</code>: sesión de streaming de vídeo</td>
+</tr>
+</tbody></table>
+<h4>Distribución Horaria (<code>home-traffic</code>, Consulta <code>7.5</code>)</h4>
+<table><thead><tr>
+<th style="text-align:left">Hora UTC</th>
+<th style="text-align:left">Hora CET</th>
+<th style="text-align:right">Volumen (MB)</th>
+<th style="text-align:left">Interpretación operativa</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>02:00Z</code> <em>(12 min)</em></td>
+<td style="text-align:left"><code>03:00</code></td>
+<td style="text-align:right"><code>13,2</code></td>
+<td style="text-align:left">Despertar nocturno de <code>laptop-1</code> (actualización antivirus)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>03:00Z</code></td>
+<td style="text-align:left"><code>04:00</code></td>
+<td style="text-align:right"><code>3,9</code></td>
+<td style="text-align:left">Segundo despertar breve de <code>laptop-1</code> + tráfico de fondo</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>04:00Z</code></td>
+<td style="text-align:left"><code>05:00</code></td>
+<td style="text-align:right"><code>1,9</code></td>
+<td style="text-align:left">Reposo nocturno (difusiones IoT y <em>keepalives</em> de <code>extender-1</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>05:00Z</code></td>
+<td style="text-align:left"><code>06:00</code></td>
+<td style="text-align:right"><code>2,0</code></td>
+<td style="text-align:left">Reposo nocturno</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>06:00Z</code> (Hora punta)</strong></td>
+<td style="text-align:left"><strong><code>07:00</code></strong></td>
+<td style="text-align:right"><strong><code>141,4</code></strong></td>
+<td style="text-align:left"><strong>Pico matutino (<code>55,9%</code> del total):</strong> <code>pc-1</code>, <code>phone-1</code> y <code>phone-2</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>07:00Z</code></td>
+<td style="text-align:left"><code>08:00</code></td>
+<td style="text-align:right"><code>1,9</code></td>
+<td style="text-align:left">Reposo matutino (encendido breve de <code>bulb-1</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>08:00Z</code></td>
+<td style="text-align:left"><code>09:00</code></td>
+<td style="text-align:right"><code>2,1</code></td>
+<td style="text-align:left">Reposo matutino</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>09:00Z</code></td>
+<td style="text-align:left"><code>10:00</code></td>
+<td style="text-align:right"><code>1,9</code></td>
+<td style="text-align:left">Reposo matutino</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>10:00Z</code></td>
+<td style="text-align:left"><code>11:00</code></td>
+<td style="text-align:right"><code>28,0</code></td>
+<td style="text-align:left">Uso de <code>phone-1</code> (streaming, Cast local y test de velocidad)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>11:00Z</code></td>
+<td style="text-align:left"><code>12:00</code></td>
+<td style="text-align:right"><code>54,2</code></td>
+<td style="text-align:left">Segunda franja más activa: sesiones largas de streaming en <code>phone-1</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>12:00Z</code> <em>(36 min)</em></td>
+<td style="text-align:left"><code>13:00</code></td>
+<td style="text-align:right"><code>2,6</code></td>
+<td style="text-align:left">Cierre de captura y devolución ordenada de la red</td>
+</tr>
+</tbody></table>
+<figure><img src="figures/fig6_nm_counter_vs_zeek.png" alt="Figura 3 — Comparación contador vs Zeek en sesiones largas (11:17–11:23 UTC) y asimetría descarga/subida"/><figcaption>Figura 3 — Comparación contador vs Zeek en sesiones largas (11:17–11:23 UTC) y asimetría descarga/subida</figcaption></figure>
+<h3>4.3 Informe de Capacidad: Adecuación del Plan Contratado y Pruebas de Velocidad</h3>
+<ul>
+<li><strong>Plan contratado frente al uso medido:</strong> La vivienda tiene contratada una línea de fibra óptica simétrica con <strong>Digi Spain de <code>1 Gbps</code> (<code>1.000 Mbps</code> de bajada y <code>1.000 Mbps</code> de subida)</strong>. Frente a esa capacidad nominal, el consumo IPv4 medido durante las 9 h 48 min fue extraordinariamente reducido:<br/>&bull; <strong>Media (<code>home-traffic</code>):</strong> <code>0,06 Mbps</code> → <strong><code>0,006%</code></strong> del enlace contratado.<br/>&bull; <strong>Percentil 95 (<code>p95</code>):</strong> <code>0,09 Mbps</code> → <strong><code>0,009%</code></strong> del enlace contratado (menos de una centésima parte del 1%).<br/>&bull; <strong>Pico absoluto (<code>home-traffic</code>):</strong> <code>4,27 Mbps</code> (<code>06:11:55Z</code> / <code>07:11 CET</code>) → <strong><code>0,43%</code></strong> de los <code>1.000 Mbps</code> contratados.<br/>&bull; <strong>Hora punta y asimetría (<code>7.5</code> y <code>7.8</code>):</strong> La hora más activa fue <strong><code>06:00–06:59 UTC</code> (<code>07:00–07:59 CET</code>)</strong> con <strong><code>141,4 MB</code></strong> (<code>0,314 Mbps</code> de media horaria). Separando sentidos con Zeek (<code>IPv4 → Internet</code>, <code>72</code> minutos activos), la <strong>descarga</strong> acumuló <strong><code>201,56 MB</code> (<code>93,9%</code>, pico <code>4,74 Mbps</code> = <code>0,47%</code> de bajada)</strong> frente a <strong><code>13,03 MB</code> de subida (<code>6,1%</code>, pico <code>0,36 Mbps</code> = <code>0,036%</code> de subida)</strong>.</li>
+<li><strong>¿Es adecuado el plan? Recomendación y grado de confianza tras un solo día:</strong><br/>&bull; <strong>Diagnóstico:</strong> Con los datos medidos (<code>p95 = 0,09 Mbps</code>, <code>pico = 4,27 Mbps</code> frente a <code>1.000 Mbps</code> simétricos), el plan de <strong>1 Gbps es muy superior a la necesidad real observada</strong> (sobredimensionado en más de dos órdenes de magnitud respecto al tráfico sostenido). Incluso los propios tests de velocidad por Wi-Fi en <code>phone-1</code> (<code>62–71 Mbps</code>) muestran que, para los dispositivos inalámbricos detrás del repetidor <code>RE505X</code>, el cuello de botella práctico está en la red Wi-Fi doméstica (<code>6,2%–7,1%</code> de la fibra), no en el enlace con el ISP.<br/>&bull; <strong>Recomendación:</strong> No existe ninguna necesidad de mantener <code>1 Gbps</code> por tráfico cotidiano sostenido; <strong>bajar al escalón básico de fibra simétrica de Digi (<code>300/300 Mbps</code> o <code>500/500 Mbps</code>)</strong> cubriría con holgura tanto el uso normal como descargas puntuales o varios flujos 4K simultáneos, reduciendo el coste mensual. La única justificación técnica para conservar <code>1 Gbps</code> sería realizar con frecuencia descargas masivas por cable Ethernet (p. ej., juegos de decenas de GB o copias de seguridad en la nube a máxima velocidad) o si la diferencia de precio en la oferta actual resultase despreciable.<br/>&bull; <strong>Nivel de confianza (bajo-moderado tras una sola captura parcial):</strong> No conviene tomar una decisión definitiva basándose únicamente en estas 9,8 horas por <strong>tres razones técnicas demostradas en el mapa de cobertura</strong>: <strong>(1)</strong> falta la franja de <strong>tarde y noche (<code>13:36–03:47 CET</code>)</strong>, cuando coincide el streaming en la Smart TV, videoconferencias o descargas pesadas; <strong>(2)</strong> <strong>el tráfico IPv6 sorteó la pasarela</strong>, de modo que parte del tráfico real de Google, YouTube, iCloud y del propio test de velocidad no figura en <code>home-traffic</code>; y <strong>(3)</strong> los <strong>5 equipos domóticos</strong> (en especial <code>tv-living-room</code>, conectada por Ethernet) conservaron el <em>lease</em> del router. Para dimensionar con alta confianza sería necesario capturar al menos <strong>7 días completos</strong> (incluyendo fin de semana) mediante <em>port mirroring</em> (que incluye IPv6 y todos los dispositivos).</li>
+<li><strong>Qué dicen las dos pruebas de velocidad sobre el equipo como pasarela:</strong><br/>&bull; Durante la captura (<code>11:52 CET</code>, con <code>phone-1</code> usando <code>192.168.1.145</code> como pasarela IPv4): <strong><code>71 Mbps</code></strong> en <em>fast.com</em> (<code>7,1%</code> del enlace de <code>1 Gbps</code>).<br/>&bull; Después de devolver la red al router (<code>13:38 CET</code>, mismo punto de la casa): <strong><code>62 Mbps</code></strong> (<code>6,2%</code> del enlace de <code>1 Gbps</code>).<br/>&bull; A primera vista, obtener <code>71 Mbps</code> durante la captura frente a <code>62 Mbps</code> después indica que <strong>la experiencia del usuario no sufrió cuello de botella</strong> (diferencia dentro de la variabilidad habitual del Wi-Fi a través del repetidor <code>RE505X</code>, que además limita un cliente móvil muy por debajo de <code>1 Gbps</code>). Sin embargo, la inspección cruzada de <code>home-traffic</code> (<code>2,10 Mbps</code> en ese minuto) y <code>ssl.log</code> (<code>0,036 MB</code> IPv4 hacia <code>ipv6-c003-mad001-digies-isp.1.oca.nflxvideo.net</code>) revela un hallazgo fundamental: <strong>el test de velocidad se ejecutó por IPv6 directamente hacia el router Digi</strong>, evitando pasar por el equipo de captura. Por tanto, estos dos tests confirman que la red mantuvo intacta su velocidad Wi-Fi/IPv6 y validan la brecha de IPv6, aunque <strong>no estresaron el plano de reenvío IPv4+NAT del equipo de captura</strong> (cuya capacidad sobrada por cable Ethernet Gigabit frente a un pico de <code>4,27 Mbps</code> no limitó en absoluto el <code>p95</code> medido).</li>
+</ul>
+<h3>4.4 Respuestas a la Pregunta 6 (Parte 7 — Capacidad)</h3>
+<ol>
+<li><strong>El contador solo suma los bytes que el portátil <em>recibe</em> (<code>rx_bytes</code>). ¿Por qué representa el tráfico total del hogar en ambos sentidos y no la mitad?</strong><br/>&bull; Porque el equipo de captura actúa como pasarela en una <strong>única interfaz (<code>enp3s0</code>)</strong>. Cada byte de <strong>subida</strong> del hogar entra a la interfaz procedente del dispositivo (<code>dispositivo → enp3s0</code>, sumando en <code>rx_bytes</code> antes de reenviarse al router), y cada byte de <strong>bajada</strong> entra a la interfaz procedente del router (<code>router → enp3s0</code>, sumando también en <code>rx_bytes</code> antes de reenviarse al dispositivo). Por tanto, cada flujo doméstico en ambos sentidos entra exactamente una vez por <code>rx_bytes</code> (si sumáramos <code>rx_bytes + tx_bytes</code> estaríamos duplicando todo el tráfico).</li>
+<li><strong>El p95 y el pico del contador y los estimados desde Zeek difieren. ¿En cuál confías para el informe de capacidad y por qué difieren?</strong><br/>&bull; <strong>Confío en el contador de interfaz (<code>home-traffic</code>)</strong> para el dimensionamiento de capacidad. Aunque en nuestra captura la media (<code>0,06 Mbps</code>) y el <code>p95</code> (<code>0,09 Mbps</code>) coinciden al redondear a dos decimales, <strong>el pico de Zeek (<code>4,91 Mbps</code>) supera ampliamente el pico real del contador (<code>4,27 Mbps</code>)</strong> y se desplaza a otra hora (<code>11:18 UTC</code> en lugar de <code>06:11 UTC</code>). Las tres causas son:<br/>&bull; <strong>Timestamp de inicio en conexiones largas (causa principal):</strong> Zeek solo escribe el registro en <code>conn.log</code> cuando la conexión termina, pero lo fecha con su <strong>instante de inicio (<code>ts</code>)</strong>. En nuestra captura (Figura 3 izquierda), entre las <code>11:18:29</code> y las <code>11:18:54 UTC</code>, <code>phone-1</code> abrió 8 sesiones TLS/QUIC de streaming que duraron entre <code>124</code> y <code>275 s</code> (<code>2–4,5 min</code>). Zeek acumuló todos sus <code>36,80 MB</code> (bytes IP) en el único minuto <code>11:18:00Z</code> creando un <strong>pico artificial de <code>4,91 Mbps</code></strong>, mientras que <code>home-traffic</code> repartió fielmente esa carga real entre <code>11:18</code> (<code>2,48 Mbps</code>) y <code>11:22</code> (<code>1,59 Mbps</code>).<br/>&bull; <strong>Nivel de contabilidad de bytes:</strong> <code>rx_bytes</code> mide tramas completas recibidas en la interfaz de red en tiempo real (incluyendo ARP y cabeceras Ethernet), mientras que Elastic Zeek (<code>source.bytes + destination.bytes</code>) suma <code>orig_ip_bytes + resp_ip_bytes</code> por conexión cerrada (sumando <code>257,78 MB</code> frente a los <code>252,96 MB</code> de <code>home-traffic</code>, donde también se incluye el tráfico bidireccional IPv6 del propio <code>capture-pc</code> visto por Zeek).<br/>&bull; <strong>Minutos inactivos y alineación de ventana:</strong> <code>home-traffic</code> registra exactamente una muestra cada 60 s (<code>588</code> documentos), mientras que <code>BUCKET(@timestamp, 1 minute)</code> sobre Zeek crea <code>590</code> cubos alineados al segundo <code>:00</code> solo en los minutos en que arranca alguna conexión.</li>
+<li><strong>El plan de Internet se comercializa por separado en descarga y subida, pero el contador suma ambos sentidos. ¿Cómo separar descarga y subida con los datos de Zeek?</strong><br/>&bull; Filtrando en <code>logs-zeek.connection-home</code> las conexiones originadas dentro de la LAN doméstica (<code>CIDR_MATCH(source.ip, &quot;192.168.1.0/24&quot;)</code>) hacia destinos externos (<code>NOT CIDR_MATCH(destination.ip, &quot;192.168.1.0/24&quot;, &quot;224.0.0.0/4&quot;, &quot;255.255.255.255/32&quot;)</code>). En esas conexiones salientes, <strong><code>source.bytes</code></strong> representa la <strong>subida</strong> (del hogar hacia Internet) y <strong><code>destination.bytes</code></strong> la <strong>descarga</strong> (de Internet hacia el hogar). En nuestra captura (consulta <code>7.8</code> de <code>nm-queries.esql</code>, <code>72</code> minutos activos), el reparto IPv4→Internet fue <strong><code>201,56 MB</code> de descarga (<code>93,9%</code>, pico <code>4,74 Mbps</code>)</strong> frente a <strong><code>13,03 MB</code> de subida (<code>6,1%</code>, pico <code>0,36 Mbps</code>)</strong>.</li>
+<li><strong>Durante la captura todo el tráfico pasó por tu equipo. ¿Pudo el propio equipo limitar el tráfico reduciendo el p95 medido? Usa los dos tests de velocidad.</strong><br/>&bull; <strong>No.</strong> En primer lugar, el equipo de captura era una torre de sobremesa conectada por <strong>cable Ethernet Gigabit (<code>enp3s0</code>)</strong>, con una capacidad de reenvío cientos de veces superior al pico medido (<code>4,27 Mbps</code>) y al <code>p95</code> (<code>0,09 Mbps</code>), y <code>0</code> paquetes descartados en <code>tcpdump</code>, Zeek y Suricata. En segundo lugar, las dos pruebas de velocidad en <code>phone-1</code> dieron <strong><code>71 Mbps</code> durante la captura</strong> frente a <strong><code>62 Mbps</code> de vuelta al router</strong>, demostrando ausencia de degradación perceptible (aunque, como verificamos en la Sección 4.3, el test cursó por IPv6 directamente al router Digi, lo que refuerza que la limitación de nuestro <code>p95</code> no fue un cuello de botella del equipo sino el <em>bypass</em> de tráfico IPv6 y la franja horaria matutina).</li>
+<li><strong>¿Por qué dimensionar un enlace usando el p95 y no la media ni el pico? En una captura de 12 horas, ¿cuántos minutos quedan por encima del p95?</strong><br/>&bull; La <strong>media</strong> (<code>0,06 Mbps</code>) suaviza en exceso la actividad real porque una red doméstica permanece ociosa la mayor parte del tiempo (subdimensiona el enlace). El <strong>pico</strong> (<code>4,27 Mbps</code>) sobredimensiona por un único minuto excepcional o una descarga puntual que el usuario tolera que tarde unos segundos más. El <strong>p95</strong> descarta el 5% de minutos más extremos pero garantiza capacidad suficiente para el 95% del tiempo operativo habitual.<br/>&bull; En una captura de <strong>12 horas</strong> (<code>720 minutos</code>), el 5% corresponde a <strong><code>720 × 0,05 = 36 minutos</code></strong> por encima del p95. <em>(En nuestra captura de 588 minutos, exactamente <code>30 minutos</code> —el 5,1%— superaron <code>0,090 Mbps</code>.)</em></li>
+</ol>
+<hr/>
+<h2>5. Inventario de Dispositivos y Dos Alertas en Kibana (Parte 8)</h2>
+<h3>5.1 Construcción del Inventario como Índice <em>Lookup</em> (<code>home-devices</code>)</h3>
+<p>A partir de los registros <code>DHCPACK</code> de <code>/var/lib/a2-data/dnsmasq.log</code> y de todos los pares <code>(source.mac, source.ip)</code> observados en <code>logs-zeek.connection-home</code>, se identificaron exactamente <strong>14 direcciones MAC únicas</strong>: <strong>7 dispositivos con <em>lease</em> DHCP</strong>, <strong>5 dispositivos domóticos sin <em>lease</strong></em> (visibles en tráfico local L2/mDNS/difusiones) y <strong>2 nodos de infraestructura</strong> (<code>isp-router</code> y <code>capture-pc</code>).</p>
+<p>Se creó el índice <code>home-devices</code> con <code>&quot;index.mode&quot;: &quot;lookup&quot;</code> y campos <code>source.ip</code> (<code>ip</code>), <code>device.mac</code>, <code>device.name</code> y <code>device.type</code> (<code>keyword</code>). Siguiendo las reglas del enunciado:</p>
+<ul>
+<li><strong>Una línea por dirección IP única</strong> (<code>21</code> filas en el inventario completo): <code>extender-1</code> tiene 2 filas (<code>.236</code> y <code>.143</code>), <code>iot-tuya-1</code> tiene 2 filas (<code>.182</code> y <code>.137</code>) y <code>phone-1</code> tiene 6 filas (<code>.237</code> definitiva más <code>.231</code>–<code>.235</code> de sus rechazos <code>DHCPDECLINE</code>).</li>
+<li><strong>Prevención de colisión en <code>source.ip</code>:</strong> Aunque <code>phone-1</code> rechazó brevemente <code>.236</code> (1 conexión), dicha dirección fue asignada después a <code>extender-1</code> durante 8 horas (<code>2.075</code> conexiones). Por tanto, <code>192.168.1.236</code> se asigna <strong>únicamente</strong> a <code>extender-1</code> para garantizar que la clave <code>source.ip</code> sea única y no provoque duplicación (<em>fan-out</em>) en el <code>LOOKUP JOIN ON source.ip</code>.</li>
+<li><strong>Anonimización estricta (Regla 13):</strong> Ningún <code>device.name</code> contiene nombres propios.</li>
+</ul>
+<table><thead><tr>
+<th style="text-align:left"><code>device.name</code></th>
+<th style="text-align:left"><code>device.type</code></th>
+<th style="text-align:left"><code>device.mac</code></th>
+<th style="text-align:left">Dirección(es) <code>source.ip</code> en <code>home-devices</code></th>
+<th style="text-align:left">Carga inicial / Final</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>isp-router</code></td>
+<td style="text-align:left"><code>router</code></td>
+<td style="text-align:left"><code>d8:e8:44:b3:f0:30</code></td>
+<td style="text-align:left"><code>192.168.1.1</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>capture-pc</code></td>
+<td style="text-align:left"><code>pc</code></td>
+<td style="text-align:left"><code>cc:28:aa:da:e6:f0</code></td>
+<td style="text-align:left"><code>192.168.1.145</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>pc-1</code></td>
+<td style="text-align:left"><code>pc</code></td>
+<td style="text-align:left"><code>54:8d:5a:15:0b:3a</code></td>
+<td style="text-align:left"><code>192.168.1.188</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:left"><code>phone</code></td>
+<td style="text-align:left"><code>04:13:7a:c8:c0:59</code></td>
+<td style="text-align:left"><code>192.168.1.237</code>, <code>.231</code>–<code>.235</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>laptop-1</code></td>
+<td style="text-align:left"><code>laptop</code></td>
+<td style="text-align:left"><code>0c:0f:d8:df:88:c7</code></td>
+<td style="text-align:left"><code>192.168.1.174</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-2</code></td>
+<td style="text-align:left"><code>phone</code></td>
+<td style="text-align:left"><code>5e:b1:a0:de:9a:e8</code></td>
+<td style="text-align:left"><code>192.168.1.180</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>extender-1</code></td>
+<td style="text-align:left"><code>network</code></td>
+<td style="text-align:left"><code>e4:43:cf:fa:d7:6c</code></td>
+<td style="text-align:left"><code>192.168.1.236</code>, <code>192.168.1.143</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>iot-tuya-1</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:left"><code>70:89:76:b0:73:49</code></td>
+<td style="text-align:left"><code>192.168.1.182</code>, <code>192.168.1.137</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>bulb-1</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:left"><code>d8:44:89:5c:80:bd</code></td>
+<td style="text-align:left"><code>192.168.1.205</code></td>
+<td style="text-align:left">Inicial + Final</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tv-living-room</code></td>
+<td style="text-align:left"><code>tv</code></td>
+<td style="text-align:left"><code>48:87:b8:a0:6e:51</code></td>
+<td style="text-align:left"><code>192.168.1.128</code></td>
+<td style="text-align:left">Añadido tras Alerta 1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>chromecast-bedroom</code></td>
+<td style="text-align:left"><code>media</code></td>
+<td style="text-align:left"><code>3a:75:6a:63:70:c7</code></td>
+<td style="text-align:left"><code>192.168.1.130</code></td>
+<td style="text-align:left">Añadido tras Alerta 1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-echo</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:left"><code>0c:dc:91:86:7c:bf</code></td>
+<td style="text-align:left"><code>192.168.1.131</code></td>
+<td style="text-align:left">Añadido tras Alerta 1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>nest-hub</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:left"><code>dc:e5:5b:73:e1:4a</code></td>
+<td style="text-align:left"><code>192.168.1.132</code></td>
+<td style="text-align:left">Añadido tras Alerta 1</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-google-home</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:left"><code>00:f6:20:f6:47:64</code></td>
+<td style="text-align:left"><code>192.168.1.134</code></td>
+<td style="text-align:left">Añadido tras Alerta 1</td>
+</tr>
+</tbody></table>
+<h3>5.2 ¿Quién Usa la Red? (Consultas Enriquecidas con <code>LOOKUP JOIN</code>)</h3>
+<p>Al enriquecer <code>logs-zeek.connection-home</code> mediante <code>LOOKUP JOIN home-devices ON source.ip</code> en Elastic (<code>nm-queries.esql</code>, consultas <code>8.2</code> y <code>8.3</code>), el consumo de toda la vivienda queda atribuido de forma directa por dispositivo y por tipo:</p>
+<h4>Tráfico por Dispositivo (<code>8.2</code>)</h4>
+<table><thead><tr>
+<th style="text-align:left"><code>device.name</code></th>
+<th style="text-align:left"><code>device.type</code></th>
+<th style="text-align:right">Conexiones</th>
+<th style="text-align:right">Volumen en Elastic (MB)</th>
+<th style="text-align:left">Franja principal (CET)</th>
+<th style="text-align:left">Uso principal (categorías / nube IoT)</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>pc-1</code></td>
+<td style="text-align:left"><code>pc</code></td>
+<td style="text-align:right"><code>535</code></td>
+<td style="text-align:right"><strong>114,59</strong></td>
+<td style="text-align:left"><code>07:10–07:34</code></td>
+<td style="text-align:left">Actualizaciones SO/seguridad (54%), educación (31%), productividad/nube (9%), GPU/juegos (6%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:left"><code>phone</code></td>
+<td style="text-align:right"><code>982</code></td>
+<td style="text-align:right"><strong>91,74</strong></td>
+<td style="text-align:left"><code>07:00</code>, <code>11:00–13:00</code></td>
+<td style="text-align:left">Streaming vídeo/audio (71%), educación (11%), redes sociales (9%), Cast local (6%), Apple/iCloud (2%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>null</code> <em>(sin IPv4 en inventario)</em></td>
+<td style="text-align:left"><code>null</code></td>
+<td style="text-align:right"><code>3.858</code></td>
+<td style="text-align:right"><strong>18,47</strong></td>
+<td style="text-align:left">Todo el periodo</td>
+<td style="text-align:left">IPv6 global de <code>capture-pc</code> (<code>14,85 MB</code>) + enlace local <code>fe80::</code> / <code>0.0.0.0</code> / <code>::</code> (desglose en Preg. 7.3)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>laptop-1</code></td>
+<td style="text-align:left"><code>laptop</code></td>
+<td style="text-align:right"><code>34</code></td>
+<td style="text-align:right"><strong>11,85</strong></td>
+<td style="text-align:left"><code>03:54</code> y <code>04:50</code></td>
+<td style="text-align:left">Despertar nocturno Windows Modern Standby: actualización antivirus (99%), cliente de juegos y SO</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-2</code></td>
+<td style="text-align:left"><code>phone</code></td>
+<td style="text-align:right"><code>110</code></td>
+<td style="text-align:right"><strong>7,50</strong></td>
+<td style="text-align:left"><code>07:00–07:42</code></td>
+<td style="text-align:left">Redes sociales y mensajería (65%), web/apps (24%), servicios Apple/iCloud (7%)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>extender-1</code></td>
+<td style="text-align:left"><code>network</code></td>
+<td style="text-align:right"><code>2.530</code></td>
+<td style="text-align:right"><strong>5,74</strong></td>
+<td style="text-align:left">Continuo (24 h)</td>
+<td style="text-align:left"><em>Keepalives</em> ICMP a pasarela, difusión TP-Link TDP (<code>UDP 20002</code>) y renovaciones DHCP</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tv-living-room</code></td>
+<td style="text-align:left"><code>tv</code></td>
+<td style="text-align:right"><code>534</code></td>
+<td style="text-align:right"><strong>4,69</strong></td>
+<td style="text-align:left">Continuo (24 h)</td>
+<td style="text-align:left">Difusiones locales UDP <code>6537</code>, mDNS <code>_googlecast</code> / <code>_androidtvremote2</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-google-home</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:right"><code>1.341</code></td>
+<td style="text-align:right"><strong>0,97</strong></td>
+<td style="text-align:left">Continuo (24 h)</td>
+<td style="text-align:left">Sondeo LAN domótico cada <code>60 s</code> (<code>UDP 9478</code>/<code>9999</code>) y mDNS</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>nest-hub</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:right"><code>1.156</code></td>
+<td style="text-align:right"><strong>0,82</strong></td>
+<td style="text-align:left">Continuo (24 h)</td>
+<td style="text-align:left">Sondeo LAN domótico cada <code>60 s</code> y servicios <em>Thread Border Router</em></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>chromecast-bedroom</code></td>
+<td style="text-align:left"><code>media</code></td>
+<td style="text-align:right"><code>502</code></td>
+<td style="text-align:right"><strong>0,69</strong></td>
+<td style="text-align:left">Continuo (24 h)</td>
+<td style="text-align:left">Descubrimiento mDNS <code>_googlecast</code> y Spotify Connect (<code>UDP 57621</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>iot-tuya-1</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:right"><code>20</code></td>
+<td style="text-align:right"><strong>0,59</strong></td>
+<td style="text-align:left">Continuo + <code>11:52</code></td>
+<td style="text-align:left">Difusión Tuya (<code>UDP 6667</code>) y nube <code>m3-eu.lifeaiot.com</code> / <code>a3-eu.lifeaiot.com</code> (sin SNI)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>speaker-echo</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:right"><code>114</code></td>
+<td style="text-align:right"><strong>0,09</strong></td>
+<td style="text-align:left">Continuo</td>
+<td style="text-align:left">Nube Amazon Alexa (<code>avs-alexa-14-na.amazon.com</code>, <code>api.amazon.com</code>), mDNS y DNS <code>8.8.8.8</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>bulb-1</code></td>
+<td style="text-align:left"><code>iot</code></td>
+<td style="text-align:right"><code>8</code></td>
+<td style="text-align:right"><strong>0,02</strong></td>
+<td style="text-align:left"><code>08:39–08:45</code></td>
+<td style="text-align:left">Nube TP-Link (<code>*.iot.i.tplinknbu.com</code>) y <code>pool.ntp.org</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>isp-router</code> / <code>capture-pc</code></td>
+<td style="text-align:left"><code>router</code> / <code>pc</code></td>
+<td style="text-align:right"><code>1</code> / <code>14</code></td>
+<td style="text-align:right"><strong>0,00</strong> / <strong>0,00</strong></td>
+<td style="text-align:left">Continuo</td>
+<td style="text-align:left">Infraestructura (tráfico IPv4 del equipo de captura excluido por filtro BPF)</td>
+</tr>
+</tbody></table>
+<h4>Tráfico Agregado por Tipo de Dispositivo (<code>8.3</code>)</h4>
+<table><thead><tr>
+<th style="text-align:left"><code>device.type</code></th>
+<th style="text-align:right"><code>pc</code></th>
+<th style="text-align:right"><code>phone</code></th>
+<th style="text-align:right"><code>null</code></th>
+<th style="text-align:right"><code>laptop</code></th>
+<th style="text-align:right"><code>network</code></th>
+<th style="text-align:right"><code>tv</code></th>
+<th style="text-align:right"><code>iot</code></th>
+<th style="text-align:right"><code>media</code></th>
+<th style="text-align:right"><code>router</code></th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><strong>Volumen (MB)</strong></td>
+<td style="text-align:right"><strong>114,59</strong></td>
+<td style="text-align:right"><strong>99,25</strong></td>
+<td style="text-align:right"><code>18,47</code></td>
+<td style="text-align:right"><strong>11,85</strong></td>
+<td style="text-align:right"><code>5,74</code></td>
+<td style="text-align:right"><code>4,69</code></td>
+<td style="text-align:right"><code>2,50</code></td>
+<td style="text-align:right"><code>0,69</code></td>
+<td style="text-align:right"><code>0,00</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Conexiones</strong></td>
+<td style="text-align:right"><code>549</code></td>
+<td style="text-align:right"><code>1.092</code></td>
+<td style="text-align:right"><code>3.858</code></td>
+<td style="text-align:right"><code>34</code></td>
+<td style="text-align:right"><code>2.530</code></td>
+<td style="text-align:right"><code>534</code></td>
+<td style="text-align:right"><code>2.639</code></td>
+<td style="text-align:right"><code>502</code></td>
+<td style="text-align:right"><code>1</code></td>
+</tr>
+</tbody></table>
+<p>Los equipos de usuario (<code>pc</code> <code>114,59 MB</code>, <code>phone</code> <code>99,25 MB</code> y <code>laptop</code> <code>11,85 MB</code> = <code>225,69 MB</code>) concentran el <strong><code>94,3%</code> del volumen atribuido a dispositivos inventariados</strong> con solo el <strong><code>21,3%</code> de sus conexiones</strong> (<code>1.675</code> de <code>7.881</code>). En cambio, la infraestructura y domótica (<code>iot</code>, <code>network</code>, <code>tv</code>, <code>media</code> = <code>13,62 MB</code>) generan el <strong><code>78,7%</code> de las conexiones</strong> (<code>6.205</code>) con tráfico mínimo de control y descubrimiento (Figura 4).</p>
+<figure><img src="figures/fig2_device_traffic_esql.png" alt="Figura 4 — Visualización ES|QL en Kibana del tráfico por device.type y dispositivo anonimizado (14-12-2026)"/><figcaption>Figura 4 — Visualización ES|QL en Kibana del tráfico por device.type y dispositivo anonimizado (14-12-2026)</figcaption></figure>
+<h4>Top 20 de Nombres de Servidor TLS (<code>logs-zeek.ssl-home</code> + <code>LOOKUP JOIN</code>, Consulta <code>8.5</code>)</h4>
+<p>Respetando estrictamente la Regla 13 (los destinos de dispositivos personales se muestran por categoría/servicio de fabricante y nunca como listado de sitios web visitados por una persona):</p>
+<table><thead><tr>
+<th style="text-align:left">Puesto(s)</th>
+<th style="text-align:left"><code>device.name</code></th>
+<th style="text-align:left">Categoría / Servidor técnico (<code>zeek.ssl.server.name</code>)</th>
+<th style="text-align:right">Conexiones (<code>n</code>)</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:left"><code>null</code> <em>(TLS sin SNI — sesiones locales Google Cast hacia TV y altavoces en <code>8009</code>/<code>32226</code>)</em></td>
+<td style="text-align:right"><strong>451</strong></td>
+</tr>
+<tr>
+<td style="text-align:left">2, 3, 4, 8, 9</td>
+<td style="text-align:left"><code>null</code> <em>(IPv6 <code>capture-pc</code>)</em></td>
+<td style="text-align:left">Servicios web y telemetría del navegador Firefox/Google en la sesión Ubuntu Live (<code>5</code> dominios)</td>
+<td style="text-align:right"><strong>299</strong> (<code>132</code>+<code>61</code>+<code>58</code>+<code>26</code>+<code>22</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left">5, 11</td>
+<td style="text-align:left"><code>pc-1</code> (<code>40</code>) / <code>phone-1</code> (<code>21</code>)</td>
+<td style="text-align:left">Plataforma educativa universitaria</td>
+<td style="text-align:right"><strong>61</strong></td>
+</tr>
+<tr>
+<td style="text-align:left">6, 7, 10, 14–17, 20</td>
+<td style="text-align:left"><code>pc-1</code></td>
+<td style="text-align:left">Telemetría, actualizaciones y servicios de fabricantes de SO/software/GPU (Microsoft Windows &amp; Delivery Optimization, Adobe, NVIDIA) (<code>8</code> dominios)</td>
+<td style="text-align:right"><strong>158</strong> (<code>32</code>+<code>28</code>+<code>22</code>+<code>19</code>+<code>18</code>+<code>17</code>+<code>12</code>+<code>10</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left">12, 19</td>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:left">Servicios de localización y Wi-Fi de Apple (<code>gs-loc.apple.com</code>, <code>wps.apple.com</code>)</td>
+<td style="text-align:right"><strong>31</strong> (<code>21</code>+<code>10</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left">13</td>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:left">CDN de streaming de vídeo / red social</td>
+<td style="text-align:right"><strong>20</strong></td>
+</tr>
+<tr>
+<td style="text-align:left">18</td>
+<td style="text-align:left"><code>iot-tuya-1</code></td>
+<td style="text-align:left"><code>null</code> <em>(TLS 1.2 sin extensión SNI hacia su nube domótica <code>a3-eu.lifeaiot.com</code>)</em></td>
+<td style="text-align:right"><strong>10</strong></td>
+</tr>
+</tbody></table>
+<figure><img src="figures/fig7_nm_inventory_traffic.png" alt="Figura 5 — Uso por dispositivo mediante LOOKUP JOIN por IP frente a la distorsión al unir por MAC"/><figcaption>Figura 5 — Uso por dispositivo mediante LOOKUP JOIN por IP frente a la distorsión al unir por MAC</figcaption></figure>
+<h3>5.3 Diseño y Calibración de las Dos Reglas de Alerta en Kibana</h3>
+<p>Se crearon dos reglas de tipo <strong>Elasticsearch query (ES|QL)</strong> en <em>Stack Management → Rules</em>, evaluadas cada <strong>1 minuto</strong> sobre una ventana de <strong>30 días</strong> (campo <code>@timestamp</code>) y conectadas al índice <code>lab-alerts</code> con acciones en <em>On status changes</em> (<code>fired</code> y <code>recovered</code>), como muestra la Figura 6 (capturada durante la fase de validación activa antes de su desactivación final):</p>
+<ol>
+<li><strong><code>home-unknown-device</code> (severidad <code>high</code>):</strong> Detecta cualquier dirección <code>source.mac</code> presente en <code>logs-zeek.connection-home</code> cuya unión <code>LOOKUP JOIN home-devices ON device.mac</code> devuelva <code>device.name IS NULL</code>, listando todas las MACs no inventariadas en <code>message</code>.</li>
+<li><strong><code>home-night-traffic</code> (severidad <code>warning</code>):</strong> Detecta cualquier dispositivo que supere <strong><code>10 MB</code></strong> durante la franja nocturna <strong><code>00:00–05:59 UTC</code> (<code>01:00–06:59 CET</code>)</strong>. Como refleja la Figura 7, en nuestro hogar todos los equipos inventariados en reposo permanecen por debajo de <code>5,13 MB</code> (<code>extender-1</code> <code>5,13 MB</code>, <code>tv-living-room</code> <code>3,26 MB</code>, resto de IoT <code>&lt; 0,6 MB</code>), por lo que el umbral de <code>10 MB</code> separa limpiamente el ruido de fondo nocturno del despertar automático de <strong><code>laptop-1</code> (<code>11,85 MB</code>, redondeado a <code>11,9 MB</code> en ES|QL)</strong>. <em>(Nota técnica: en la plantilla Mustache de la acción <code>fired</code> se corrigió la falta de una llave de apertura presente en el enunciado: <code>{{#context.hits}}{{_source.device.name}}: {{_source.mb}} MB; {{/context.hits}}</code>.)</em></li>
+</ol>
+<figure><img src="figures/fig3_kibana_rules.png" alt="Figura 6 — Reglas home-night-traffic y home-unknown-device configuradas y ejecutándose correctamente en Kibana (Stack Management → Rules, antes de su desactivación final)"/><figcaption>Figura 6 — Reglas home-night-traffic y home-unknown-device configuradas y ejecutándose correctamente en Kibana (Stack Management → Rules, antes de su desactivación final)</figcaption></figure>
+<figure><img src="figures/fig8_nm_night_threshold.png" alt="Figura 7 — Calibración de la regla home-night-traffic con los datos reales en Elastic"/><figcaption>Figura 7 — Calibración de la regla home-night-traffic con los datos reales en Elastic</figcaption></figure>
+<h3>5.4 Ciclo de Vida Completo: Disparo (<code>fired</code>), Remediación y Recuperación (<code>recovered</code>)</h3>
+<p>Para demostrar el ciclo completo de detección, investigación y resolución en un NOC sobre datos reales, el inventario se cargó inicialmente con las <code>16</code> filas obtenidas de <code>dnsmasq.log</code> (<code>7</code> equipos DHCP + <code>isp-router</code> + <code>capture-pc</code>), dejando fuera los <code>5</code> equipos domóticos sin <em>lease</em>. La consulta <code>FROM lab-alerts | WHERE rule.name LIKE &quot;home-*&quot; | KEEP @timestamp, event.action, rule.name, alert.value, message | SORT @timestamp</code> registró exactamente las <strong>4 transiciones completas</strong>:</p>
+<table><thead><tr>
+<th style="text-align:left"><code>@timestamp</code> (UTC)</th>
+<th style="text-align:left"><code>event.action</code></th>
+<th style="text-align:left"><code>rule.name</code></th>
+<th style="text-align:right"><code>alert.value</code></th>
+<th style="text-align:left"><code>message</code> (salida real de <code>lab-alerts</code>)</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>2026-12-16T17:26:42.110Z</code></td>
+<td style="text-align:left"><strong><code>fired</code></strong></td>
+<td style="text-align:left"><code>home-unknown-device</code></td>
+<td style="text-align:right"><code>5.0</code></td>
+<td style="text-align:left"><code>dc:e5:5b:73:e1:4a 48:87:b8:a0:6e:51 00:f6:20:f6:47:64 3a:75:6a:63:70:c7 0c:dc:91:86:7c:bf</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>2026-12-16T17:32:11.360Z</code></td>
+<td style="text-align:left"><strong><code>fired</code></strong></td>
+<td style="text-align:left"><code>home-night-traffic</code></td>
+<td style="text-align:right"><code>2.0</code></td>
+<td style="text-align:left"><code>: 10.5 MB; laptop-1: 11.9 MB;</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>2026-12-16T17:34:31.283Z</code></td>
+<td style="text-align:left"><strong><code>recovered</code></strong></td>
+<td style="text-align:left"><code>home-unknown-device</code></td>
+<td style="text-align:right"><code>0.0</code></td>
+<td style="text-align:left"><code>All MAC addresses are now inventoried in home-devices</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>2026-12-16T17:37:11.139Z</code></td>
+<td style="text-align:left"><strong><code>recovered</code></strong></td>
+<td style="text-align:left"><code>home-night-traffic</code></td>
+<td style="text-align:right"><code>0.0</code></td>
+<td style="text-align:left"><code>No device exceeds the night traffic threshold</code></td>
+</tr>
+</tbody></table>
+<figure><img src="figures/fig4_lab_alerts_lifecycle.png" alt="Figura 8 — Ciclo de vida completo (fired → recovered) de home-unknown-device y home-night-traffic consultado con ES|QL en Kibana Discover sobre lab-alerts"/><figcaption>Figura 8 — Ciclo de vida completo (fired → recovered) de home-unknown-device y home-night-traffic consultado con ES|QL en Kibana Discover sobre lab-alerts</figcaption></figure>
+<p><strong>Análisis operativo de las transiciones:</strong></p>
+<ol>
+<li><strong><code>home-unknown-device</code> (<code>fired</code> a las <code>17:26:42Z</code> → <code>recovered</code> a las <code>17:34:31Z</code>):</strong> La regla detectó con precisión las <strong>5 MACs domóticas sin <em>lease</strong></em> (<code>nest-hub</code>, <code>tv-living-room</code>, <code>speaker-google-home</code>, <code>chromecast-bedroom</code>, <code>speaker-echo</code>). Tras identificarlas y recargar <code>home-devices</code> con las <code>21</code> filas completas (<code>14</code> MACs), la alerta recuperó automáticamente en el siguiente ciclo de evaluación.</li>
+<li><strong><code>home-night-traffic</code> (<code>fired</code> a las <code>17:32:11Z</code> → <code>recovered</code> a las <code>17:37:11Z</code>):</strong> A las <code>17:32:11Z</code> —cuando todavía estaba cargado el inventario inicial incompleto— la regla disparó con <code>alert.value = 2.0</code>: además de <strong><code>laptop-1: 11.9 MB</code></strong> (su actualización antivirus nocturna), el grupo <code>device.name = null</code> (cadena vacía antes de <code>: 10.5 MB;</code> en Mustache) superó los <code>10 MB</code> porque en ese instante sumaba tanto el tráfico IPv6 nocturno (<code>6,45 MB</code>) como las difusiones nocturnas de los 5 equipos domóticos aún sin inventariar (<code>3,26 + 0,31 + 0,26 + 0,24 + 0,01 = 4,08 MB</code>; total <strong><code>10,53 MB</code></strong>). Al completar el inventario (bajando <code>null</code> a <code>6,45 MB</code>, por debajo de <code>10 MB</code>) y ajustar el umbral de la regla a <strong><code>15 MB</code></strong> tras validar que los <code>11,9 MB</code> de <code>laptop-1</code> correspondían a mantenimiento legítimo de antivirus, <code>home-night-traffic</code> pasó limpiamente a <strong><code>recovered</code></strong> a las <code>17:37:11Z</code>.</li>
+<li><strong>Limpieza:</strong> Verificadas las 4 entradas en <code>lab-alerts</code>, <strong>ambas reglas se desactivaron en Kibana</strong> para no consumir recursos cada minuto.</li>
+</ol>
+<h3>5.5 Respuestas a la Pregunta 7 (Parte 8 — Inventario y Alertas)</h3>
+<h4>7.1 El inventario tiene una fila por dirección IP, pero la regla 1 une por MAC. ¿Por qué no unir también el tráfico por MAC? ¿Qué ocurre a un dispositivo con dos filas al hacerlo?</h4>
+<p>Ejecutar <code>LOOKUP JOIN home-devices ON device.mac</code> sobre el tráfico (consulta <code>8.6</code> en <code>d12-elastic-153</code>, Figura 5 derecha) produce <strong>tres efectos combinados</strong> que invalidan los totales por dispositivo:</p>
+<table><thead><tr>
+<th style="text-align:left"><code>device.name</code></th>
+<th style="text-align:right">Filas en <code>home-devices</code></th>
+<th style="text-align:right">JOIN por <code>source.ip</code> (<code>8.2</code>)</th>
+<th style="text-align:right">JOIN por <code>device.mac</code> (<code>8.6</code>)</th>
+<th style="text-align:left">Causa exacta de la diferencia</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>extender-1</code></td>
+<td style="text-align:right"><code>2</code> (<code>.236</code>, <code>.143</code>)</td>
+<td style="text-align:right"><code>5,74 MB</code> (<code>2.530</code> con.)</td>
+<td style="text-align:right"><strong><code>235,24 MB</code></strong> (<code>6.314</code> con.)</td>
+<td style="text-align:left">Proxy MAC (<code>117,62 MB</code> ajenos) <strong>× 2 filas</strong> (<em>fan-out</em>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-1</code></td>
+<td style="text-align:right"><code>6</code> (<code>.237</code>, <code>.231</code>–<code>.235</code>)</td>
+<td style="text-align:right"><code>91,74 MB</code> (<code>982</code> con.)</td>
+<td style="text-align:right"><strong><code>183,30 MB</code></strong> (<code>4.674</code> con.)</td>
+<td style="text-align:left">Tráfico con MAC propia (<code>30,55 MB</code>) <strong>× 6 filas</strong> (<em>fan-out</em>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>pc-1</code></td>
+<td style="text-align:right"><code>1</code> (<code>.188</code>)</td>
+<td style="text-align:right"><code>114,59 MB</code> (<code>535</code> con.)</td>
+<td style="text-align:right"><strong><code>69,42 MB</code></strong> (<code>299</code> con.)</td>
+<td style="text-align:left">Pierde <code>45,17 MB</code> reescritos por el proxy MAC de <code>extender-1</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>capture-pc</code></td>
+<td style="text-align:right"><code>1</code> (<code>.145</code>)</td>
+<td style="text-align:right"><code>0,00 MB</code> (<code>14</code> con.)</td>
+<td style="text-align:right"><strong><code>14,95 MB</code></strong> (<code>685</code> con.)</td>
+<td style="text-align:left">Absorbe su tráfico IPv6 global y <em>link-local</em> (<code>14,85 + 0,09 MB</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>phone-2</code></td>
+<td style="text-align:right"><code>1</code> (<code>.180</code>)</td>
+<td style="text-align:right"><code>7,50 MB</code> (<code>110</code> con.)</td>
+<td style="text-align:right"><strong><code>2,17 MB</code></strong> (<code>97</code> con.)</td>
+<td style="text-align:left">Pierde <code>5,33 MB</code> reescritos por el proxy MAC de <code>extender-1</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tv-living-room</code> / IoT Google</td>
+<td style="text-align:right"><code>1</code> cada uno</td>
+<td style="text-align:right"><code>4,69</code> / <code>0,97</code> / <code>0,82</code> / <code>0,69 MB</code></td>
+<td style="text-align:right"><strong><code>5,29</code></strong> / <strong><code>1,98</code></strong> / <strong><code>1,66</code></strong> / <strong><code>1,35 MB</code></strong></td>
+<td style="text-align:left">Incorporan sus sesiones IPv6 <em>link-local</em> (<code>fe80::</code>) antes en <code>null</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>iot-tuya-1</code></td>
+<td style="text-align:right"><code>2</code> (<code>.182</code>, <code>.137</code>)</td>
+<td style="text-align:right"><code>0,59 MB</code> (<code>20</code> con.)</td>
+<td style="text-align:right"><strong><code>1,17 MB</code></strong> (<code>36</code> con.)</td>
+<td style="text-align:left"><strong>Duplica</strong> tráfico y conexiones por tener 2 filas IP (<em>fan-out</em> ×2)</td>
+</tr>
+</tbody></table>
+<p>En resumen: <strong>(a)</strong> cualquier dispositivo que saltó de IP DHCP y tiene <em>k</em> filas en el índice <em>lookup</em> <strong>multiplica su tráfico por <em>k</strong></em> (<em>fan-out</em> cartesiano: <code>×2</code> en <code>iot-tuya-1</code> y <code>extender-1</code>, <code>×6</code> en <code>phone-1</code>); <strong>(b)</strong> el <strong>proxy MAC de Capa 2 de <code>extender-1</code></strong> roba tráfico de <code>pc-1</code>, <code>phone-1</code>, <code>phone-2</code> y <code>bulb-1</code> y lo duplica hasta <code>235,24 MB</code>; y <strong>(c)</strong> aunque unir por MAC recupera el tráfico IPv6 <em>link-local</em>/global de equipos con una sola fila (<code>capture-pc</code>, <code>tv-living-room</code>, altavoces), el <em>fan-out</em> y el proxy MAC corrompen las métricas agregadas. En la Regla 1 (<code>home-unknown-device</code>) unir por MAC sí es seguro porque solo filtra <strong>ausencia</strong> (<code>WHERE device.name IS NULL</code>) y agrupa por <code>source.mac</code>.</p>
+<h4>7.2 Muchos teléfonos usan una MAC aleatoria por red Wi-Fi y algunos la cambian periódicamente. ¿Qué implica esto para la regla 1 y para un inventario basado en MACs?</h4>
+<p>En nuestra propia casa <strong><code>phone-2</code></strong> (<code>5e:b1:a0:de:9a:e8</code>) y <strong><code>chromecast-bedroom</code></strong> (<code>3a:75:6a:63:70:c7</code>) ya emplean MACs administradas localmente (bit 2 del primer octeto activo). Si un teléfono rota su dirección Wi-Fi privada periódicamente (como hace iOS/Android en modo <em>rotación</em>), cada rotación dispara un <strong>falso positivo en <code>home-unknown-device</code></strong>, genera fatiga de alertas y deja entradas huérfanas en un inventario basado solo en MAC. En un NOC real hay que combinar la MAC con otras señales (autenticación 802.1X/RADIUS, certificados de dispositivo, perfiles DHCP/mDNS o desactivar la rotación de MAC en la red doméstica de confianza).</p>
+<h4>7.3 El tráfico por dispositivo muestra una fila con <code>device.name = null</code>. ¿Qué conexiones son esas? ¿Hay algún dispositivo olvidado?</h4>
+<p>El desglose exacto en Elastic (<code>nm-queries.esql</code> consulta <code>8.7</code>: <strong><code>18,47 MB</code></strong>, <strong><code>3.858</code> conexiones</strong>) demuestra que <strong>NO falta ningún dispositivo doméstico</strong> en <code>home-devices</code>; el <code>100%</code> corresponde a direcciones no-IPv4-LAN de equipos ya inventariados o paquetes especiales:</p>
+<table><thead><tr>
+<th style="text-align:left">Dirección <code>source.ip</code> (en <code>device.name = null</code>)</th>
+<th style="text-align:left"><code>source.mac</code> (equipo conocido)</th>
+<th style="text-align:right">Conexiones</th>
+<th style="text-align:right">Volumen (MB)</th>
+<th style="text-align:left">Explicación</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left"><code>2a0c:5a81:820c:b000:31e1:bdb2:bb07:6d47</code></td>
+<td style="text-align:left"><code>cc:28:aa:da:e6:f0</code> (<code>capture-pc</code>)</td>
+<td style="text-align:right"><code>474</code></td>
+<td style="text-align:right"><strong>14,852</strong></td>
+<td style="text-align:left"><strong>80,4% de <code>null</code>:</strong> IPv6 global de Ubuntu/Firefox en el equipo de captura</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fe80::2f6:20ff:fef6:4764</code></td>
+<td style="text-align:left"><code>00:f6:20:f6:47:64</code> (<code>speaker-google-home</code>)</td>
+<td style="text-align:right"><code>494</code></td>
+<td style="text-align:right"><code>1,004</code></td>
+<td style="text-align:left">IPv6 <em>link-local</em> (mDNS IPv6 / NDP)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fe80::50ee:18b9:ea3c:3c4c</code></td>
+<td style="text-align:left"><code>dc:e5:5b:73:e1:4a</code> (<code>nest-hub</code>)</td>
+<td style="text-align:right"><code>680</code></td>
+<td style="text-align:right"><code>0,834</code></td>
+<td style="text-align:left">IPv6 <em>link-local</em> (mDNS / Thread / NDP)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fe80::3875:6aff:fe63:70c7</code></td>
+<td style="text-align:left"><code>3a:75:6a:63:70:c7</code> (<code>chromecast-bedroom</code>)</td>
+<td style="text-align:right"><code>489</code></td>
+<td style="text-align:right"><code>0,661</code></td>
+<td style="text-align:left">IPv6 <em>link-local</em> (mDNS / NDP)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fe80::7df2:5c6c:715b:f478</code></td>
+<td style="text-align:left"><code>48:87:b8:a0:6e:51</code> (<code>tv-living-room</code>)</td>
+<td style="text-align:right"><code>455</code></td>
+<td style="text-align:right"><code>0,602</code></td>
+<td style="text-align:left">IPv6 <em>link-local</em> (mDNS / NDP)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fe80::1</code></td>
+<td style="text-align:left"><code>d8:e8:44:b3:f0:30</code> (<code>isp-router</code>)</td>
+<td style="text-align:right"><code>592</code></td>
+<td style="text-align:right"><code>0,156</code></td>
+<td style="text-align:left">Anuncios ICMPv6 <em>Router Advertisement</em> + NDP del router Digi</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>2a0c:...7cbf</code> y <code>fe80::...7cbf</code></td>
+<td style="text-align:left"><code>0c:dc:91:86:7c:bf</code> (<code>speaker-echo</code>)</td>
+<td style="text-align:right"><code>276</code></td>
+<td style="text-align:right"><code>0,115</code></td>
+<td style="text-align:left">Tráfico IPv6 global y <em>link-local</em> de Amazon Echo</td>
+</tr>
+<tr>
+<td style="text-align:left">Resto de <code>fe80::</code> / <code>2a0c::</code> de equipos conocidos</td>
+<td style="text-align:left"><code>capture-pc</code>, <code>pc-1</code>, <code>phone-1</code>, <code>phone-2</code>, <code>laptop-1</code></td>
+<td style="text-align:right"><code>351</code></td>
+<td style="text-align:right"><code>0,213</code></td>
+<td style="text-align:left">Tráfico IPv6 <em>link-local</em> / temporal SLAAC</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>0.0.0.0</code>, <code>169.254.x.x</code>, <code>::</code> y 3 IPs externas</td>
+<td style="text-align:left">Equipos conocidos / respuestas <em>mid-stream</em></td>
+<td style="text-align:right"><code>47</code></td>
+<td style="text-align:right"><code>0,037</code></td>
+<td style="text-align:left">Arranque DHCP (<code>0.0.0.0</code>), APIPA (<code>169.254.124.231</code>), DAD (<code>::</code>) y respuestas tardías (<code>8.8.8.8</code>, <code>208.184.77.210</code>, <code>74.125.71.188</code>)</td>
+</tr>
+</tbody></table>
+<h4>7.4 ¿Por qué una regla sobre estos datos necesita una ventana de 30 días, y qué cambiaría (ventana, frecuencia y recuperación) si la captura alimentase Elastic en tiempo real?</h4>
+<p>Porque los documentos indexados tienen marcas de tiempo históricas del día de la captura (<code>14-12-2026</code>), no de los últimos minutos; una ventana corta (p. ej., 5 minutos) devolvería siempre 0 resultados y la regla jamás evaluaría la captura. En un <strong>NOC en tiempo real</strong> cambiarían tres parámetros: <strong>(a) Ventana temporal:</strong> pasaría a <strong>5–15 minutos</strong> para <code>home-unknown-device</code> (detección rápida de intrusos) y a <strong>1 hora o la franja nocturna en curso</strong> para <code>home-night-traffic</code>; <strong>(b) Frecuencia (<em>schedule</em>):</strong> cada <code>1–5 min</code> para dispositivos desconocidos y cada <code>15–30 min</code> para tráfico nocturno acumulado (reduciendo carga en el clúster); <strong>(c) Recuperación (<em>recovery</em>):</strong> en modo <em>live</em>, <code>home-unknown-device</code> recuperaría bien al añadir la MAC al inventario o bien cuando el intruso deje de generar tráfico fuera de la ventana deslizante (lo que exige conservar el histórico en <code>lab-alerts</code> para no perder incidentes breves), y <code>home-night-traffic</code> recuperaría automáticamente al terminar la franja nocturna o al bajar la tasa de la ventana.</p>
+<h4>7.5 ¿Cómo elegiste el horario y el umbral de la regla 2 a partir de tus datos? ¿Qué actividad normal del hogar la dispararía igualmente (falso positivo)?</h4>
+<ul>
+<li><strong>Horario (<code>HOUR_OF_DAY &lt; 6</code> UTC = <code>01:00–06:59 CET</code>):</strong> Corresponde exactamente a la franja real de descanso de la vivienda (la actividad humana matutina empezó a las <code>07:00 CET</code> / <code>06:00 UTC</code> con <code>phone-2</code> y <code>pc-1</code>, y la captura comenzó a las <code>03:47 CET</code>).</li>
+<li><strong>Umbral (<code>&gt; 10 MB</code>):</strong> En esa franja nocturna (Figura 7), todos los dispositivos ociosos y domóticos inventariados permanecieron por debajo de <code>5,13 MB</code> (<code>extender-1</code> <code>5,13 MB</code>, <code>tv-living-room</code> <code>3,26 MB</code>, <code>iot-tuya-1</code> <code>0,56 MB</code>, altavoces Google <code>≤ 0,31 MB</code>), mientras que <code>laptop-1</code> alcanzó <strong><code>11,85 MB</code> (<code>11,9 MB</code>)</strong>. Fijar <code>10 MB</code> evita el ruido de fondo continuo y detecta cualquier transferencia sustancial nocturna.</li>
+<li><strong>Falsos positivos en actividad normal del hogar:</strong> Exactamente lo ocurrido con <code>laptop-1</code> —<strong>actualizaciones automáticas nocturnas de SO/antivirus</strong> (<em>Windows Update</em>, <em>McAfee</em>, parches de consolas/Steam, copias de seguridad automáticas de iCloud/Google Fotos al enchufar el móvil de noche) o un residente trasnochando viendo un episodio en streaming (que supera <code>10 MB</code> en menos de 15 segundos).</li>
+</ul>
+<hr/>
+<h2>6. Registro de Uso de IA (Sección 14)</h2>
+<p>Para la parte de Gestión de Red se utilizó un asistente de IA como apoyo en la redacción de consultas ES|QL, la preparación de los scripts de carga del índice <em>lookup</em>, la depuración de las reglas de alerta en Kibana y la generación de gráficas. Todos los comandos fueron ejecutados y verificados personalmente en el entorno remoto (<code>d12-elastic-153</code> y Kibana), ajustando cada discrepancia frente a los ficheros reales de la captura:</p>
+<table><thead><tr>
+<th style="text-align:left">#</th>
+<th style="text-align:left">Fase / Tarea abordada</th>
+<th style="text-align:left">Limitación o error en el planteamiento inicial</th>
+<th style="text-align:left">Verificación humana y corrección aplicada</th>
+</tr></thead><tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:left"><strong>Construcción del índice <em>lookup</em> <code>home-devices.csv</code></strong></td>
+<td style="text-align:left">Al extraer todas las parejas <code>(ip, mac)</code> de <code>dnsmasq.log</code>, la IP <code>.236</code> aparecía duplicada (<code>phone-1</code> tras un <code>DHCPDECLINE</code> y <code>extender-1</code> durante 8 horas), lo que habría provocado duplicación (<em>fan-out</em>) en las 2.075 conexiones de <code>extender-1</code>.</td>
+<td style="text-align:left">Audité la unicidad de la clave <code>source.ip</code> antes de la carga <code>_bulk</code> en <code>d12-elastic-153</code> y asigné <code>192.168.1.236</code> exclusivamente a <code>extender-1</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left">2</td>
+<td style="text-align:left"><strong>Comparación de pico: <code>home-traffic</code> vs. Zeek en Elastic</strong></td>
+<td style="text-align:left">La estimación local inicial usaba <code>orig_bytes</code> (<code>4,58 Mbps</code>), pero al ejecutar la consulta 7.6 en Elastic el pico subió a <code>4,91 Mbps</code> en el minuto <code>11:18 UTC</code> frente a los <code>4,27 Mbps</code> reales (<code>06:11 UTC</code>).</td>
+<td style="text-align:left">Contrastando la salida real de <code>d12-elastic-153</code> con <code>conn.log</code>, confirmé que <code>zeek 5.0.1</code> mapea bytes IP (<code>orig_ip_bytes</code>/<code>resp_ip_bytes</code>) e imputa 8 sesiones largas de <code>phone-1</code> (<code>36,80 MB</code>) a su único minuto de inicio.</td>
+</tr>
+<tr>
+<td style="text-align:left">3</td>
+<td style="text-align:left"><strong>Plantilla Mustache de la Regla 2 (<code>home-night-traffic</code>)</strong></td>
+<td style="text-align:left">La plantilla proporcionada en el enunciado contenía una errata sintáctica (<code>{#context.hits}</code> con una sola llave de apertura) que impedía renderizar el dispositivo y los MB en <code>lab-alerts</code>.</td>
+<td style="text-align:left">Al configurar y probar las reglas en Kibana corregí la sintaxis a <code>{{#context.hits}}...{{/context.hits}}</code>, verificando su renderizado real en el índice de alertas.</td>
+</tr>
+<tr>
+<td style="text-align:left">4</td>
+<td style="text-align:left"><strong>Interpretación de las pruebas de velocidad (<code>71</code> vs. <code>62 Mbps</code>)</strong></td>
+<td style="text-align:left">Una lectura directa de ambos tests sugería que la pasarela IPv4 había cursado <code>71 Mbps</code> sin cuello de botella.</td>
+<td style="text-align:left">Al cruzar la hora exacta del test (<code>10:52 UTC</code>) en <code>home-traffic</code> (<code>2,10 Mbps</code>) y <code>ssl.log</code> (<code>0,036 MB</code> IPv4 hacia nodo <code>ipv6-...oca.nflxvideo.net</code>), comprobé que la transferencia cursó por IPv6 directamente al router Digi.</td>
+</tr>
+<tr>
+<td style="text-align:left">5</td>
+<td style="text-align:left"><strong>Experimento Q7.1 (<code>LOOKUP JOIN ON device.mac</code>)</strong></td>
+<td style="text-align:left">La explicación preliminar solo contemplaba la duplicación en equipos con dos filas IP.</td>
+<td style="text-align:left">Al ejecutar la consulta 8.6 en Elastic medí los tres efectos simultáneos: <em>fan-out</em> (<code>phone-1</code> ×6 hasta <code>183,30 MB</code>, <code>iot-tuya-1</code> ×2), <em>proxy</em> MAC de <code>extender-1</code> (<code>5,74</code> → <code>235,24 MB</code>) y absorción de IPv6 (<code>capture-pc</code> <code>0</code> → <code>14,95 MB</code>).</td>
+</tr>
+<tr>
+<td style="text-align:left">6</td>
+<td style="text-align:left"><strong>Diseño de prueba realista de alertas (<code>fired</code> → <code>recovered</code>)</strong></td>
+<td style="text-align:left">Cargar las 14 MACs desde el inicio habría impedido que <code>home-unknown-device</code> se disparase de forma natural.</td>
+<td style="text-align:left">Ejecuté la carga en dos fases en <code>d12-elastic-153</code>: primero los equipos DHCP (disparando la alerta sobre los 5 dispositivos domóticos reales sin <em>lease</em>) y después el inventario completo de 21 filas para validar la recuperación real.</td>
+</tr>
+<tr>
+<td style="text-align:left">7</td>
+<td style="text-align:left"><strong>Diagnóstico de <code>alert.value = 2.0</code> en <code>home-night-traffic</code></strong></td>
+<td style="text-align:left">La previsión inicial era <code>alert.value = 1.0</code> solo por <code>laptop-1</code> (<code>11,9 MB</code>), ya que el tráfico IPv6 nocturno en <code>null</code> era <code>6,45 MB</code> (<code>&lt; 10 MB</code>).</td>
+<td style="text-align:left">Revisando la marca temporal exacta en Kibana (<code>17:32:11Z</code>, dos minutos antes de dar de alta los 5 equipos domóticos), comprobé que sus <code>4,08 MB</code> nocturnos se habían sumado temporalmente a <code>null</code> (<code>6,45 + 4,08 = 10,53 MB</code>), demostrando cómo un inventario incompleto afecta a las alertas basadas en <code>LOOKUP JOIN</code>.</td>
+</tr>
+</tbody></table>
+</body>
+</html>
